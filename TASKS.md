@@ -10,15 +10,23 @@
   hoặc website tạo thú cưng.
 
 ## Phạm vi hiện tại
-- Công việc hiện tại: H1 — Sửa lỗi vùng vẽ/mask native được chủ dự án xác nhận.
-- Tạm dừng M5 theo yêu cầu chủ dự án đến khi thử xong bản sửa H1.
+- Công việc hiện tại trên nhánh hamster-companion: tạo tài liệu/roadmap Hamster Companion, chưa triển khai tính năng hamster.
+- Tạm dừng M5–M6; bản sửa H1 vùng vẽ vẫn chờ chủ dự án thử xong.
 - Giữ nguyên M4.1 và M4.4 BLOCKED cho các kiểm tra chưa thực hiện.
 - M4.2 giữ SKIPPED; không triển khai khởi động cùng Windows.
 - Không tiếp tục task M5 trong phiên sửa hiển thị này.
 - Tái sử dụng manifest v1, validator, bộ đóng gói và AnimationPlayer.
 - Không thay đổi thư viện hoặc settings thật trong quá trình kiểm thử.
 - Công cụ chạy local và offline, không gọi API trả phí.
-- Dừng sau bàn giao H1 để chủ dự án xác nhận trực quan; M6 chưa triển khai.
+- H1 vùng vẽ đã bàn giao và đang chờ chủ dự án xác nhận trực quan; không tự tiếp tục triển khai từ mục đó.
+
+## Nhánh phát triển hamster
+- Nhánh `hamster-companion` từ nền M4 0.4.1, commit `9deebab`; giữ app hiện tại làm nền.
+- Tạm dừng M5–M6 của roadmap chính. Phần sửa vùng vẽ H1 dưới đây vẫn chờ nghiệm thu, không tự đánh dấu PASS.
+- Phát triển hamster theo [tasks/HAMSTER_TASKS.md](tasks/HAMSTER_TASKS.md) và [docs/hamster-product.md](docs/hamster-product.md).
+- Chỉ thực hiện mốc H được chỉ định trong roadmap hamster; hiện mới tạo nhánh/tài liệu, chưa chỉ định mốc triển khai.
+- Giữ nguyên bằng chứng và kiểm tra còn chờ của M4. Dùng chung nền desktop; giữ tương thích gói không phải hamster.
+- H1–H5 trong roadmap hamster khác mục H1 sửa vùng vẽ trong file này.
 
 ## Quy ước trạng thái
 - TODO: chưa thực hiện.
