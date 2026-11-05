@@ -62,7 +62,7 @@ class WindowQtTests(unittest.TestCase):
         self.assertTrue(window.player.using_png, window.player.last_error)
         original = self.anchor(window)
         for state in (State.IDLE, State.WALK, State.SLEEP, State.DRAG):
-            window.behavior.set_state(state)
+            window.set_state(state)
             window.repaint()
             self.app.processEvents()
             self.assertEqual(window.player.timeline.state, state)
@@ -118,7 +118,7 @@ class WindowQtTests(unittest.TestCase):
         (root / "manifest.json").write_text(json.dumps(data), encoding="utf-8")
         window = self.create_window(root)
         for state in (State.WALK, State.SLEEP, State.DRAG):
-            window.behavior.set_state(state)
+            window.set_state(state)
             window.repaint()
             self.app.processEvents()
             self.assertEqual(window.behavior.state, state)

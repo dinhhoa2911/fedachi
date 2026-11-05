@@ -10,17 +10,15 @@
   hoặc website tạo thú cưng.
 
 ## Phạm vi hiện tại
-- Mốc đang triển khai: M2 — Nhập và quản lý .petpack.
-- M1 đã hoàn thành theo bằng chứng tự động được ghi bên dưới.
-- Kiểm tra Windows trực quan còn lại được theo dõi trong
-  docs/m1-validation.md; không tự đánh dấu đã kiểm tra.
-- Được tự thực hiện các task M2 theo thứ tự phụ thuộc.
-- Tái sử dụng manifest v1, validator và AnimationPlayer của M1.
-- Nếu phát hiện lỗi M1 chặn M2, sửa trong phạm vi cần thiết
-  và bổ sung kiểm tra hồi quy.
-- Dừng sau khi hoàn thành và kiểm tra M2.
-- M3–M6 là backlog, chưa triển khai.
-- Không gọi API trả phí trong M2.
+- Công việc hiện tại: H1 — Sửa lỗi vùng vẽ/mask native được chủ dự án xác nhận.
+- Tạm dừng M5 theo yêu cầu chủ dự án đến khi thử xong bản sửa H1.
+- Giữ nguyên M4.1 và M4.4 BLOCKED cho các kiểm tra chưa thực hiện.
+- M4.2 giữ SKIPPED; không triển khai khởi động cùng Windows.
+- Không tiếp tục task M5 trong phiên sửa hiển thị này.
+- Tái sử dụng manifest v1, validator, bộ đóng gói và AnimationPlayer.
+- Không thay đổi thư viện hoặc settings thật trong quá trình kiểm thử.
+- Công cụ chạy local và offline, không gọi API trả phí.
+- Dừng sau bàn giao H1 để chủ dự án xác nhận trực quan; M6 chưa triển khai.
 
 ## Quy ước trạng thái
 - TODO: chưa thực hiện.
@@ -40,6 +38,14 @@
 - Không ghi mật khẩu, API key hoặc dữ liệu nhạy cảm vào repository.
 - Không thực thi code từ gói thú cưng.
 - Các task tương lai chưa có kết quả được mặc định là TODO.
+
+## H1 — Hồi quy vùng vẽ/mask sau M3
+
+- Trạng thái: BLOCKED — phần code và kiểm tra hoàn tất, chờ chủ dự án nghiệm thu trực quan Windows.
+- Chủ dự án đã xác nhận chuẩn bị frame/mask trước lượt vẽ; paintEvent chỉ vẽ hình đã chuẩn bị, yêu cầu repaint đủ hình mới. Không rollback M3 hoặc sửa PNG để che lỗi.
+- Kiểm thử bằng profile/thư viện tạm, kiểm tra Windows native và click-through, bản nguồn trước portable 0.4.1; không thay dữ liệu thật hoặc bật startup.
+- Bằng chứng: window.py chuẩn bị cache/mask trước update toàn rect; paintEvent chỉ vẽ. Đối chứng code 0.4.0: 102 lượt vẽ đầu thiếu vùng, 32/1296 điểm hit-test sai. Source và runtime portable 0.4.1: 0 thiếu vùng, 0 đổi mask trong paint, 0/1296 hit-test sai. Source kiểm tra itachi/chibi và mẫu; kéo khi pause/resume PASS. Suite 97 test: 95 PASS, 2 SKIP; native regression riêng 1 PASS; smoke/compileall PASS. Bốn petpack có SHA-256 không đổi. Portable exe E2E PASS; docs/render-regression-0.4.1.md và docs/measurements/*0.4.1.json ghi chi tiết. Bản mới dist/FetiDachi-0.4.1/FetiDachi.exe; giữ bản cũ 0.4.0.
+- Giới hạn: chưa có xác nhận trực quan hết lỗ/ghosting, máy Windows sạch, mixed-DPI và dùng dài hạn. M5 tiếp tục tạm dừng đến khi chủ dự án thử xong; không bật startup hoặc chạm dữ liệu thật.
 
 ## M1 — Phát hoạt ảnh từ tài nguyên thật
 
@@ -300,19 +306,32 @@
 ## M3 — Hoàn thiện trải nghiệm sử dụng cá nhân
 
 ### M3.1 — Cài đặt sử dụng hằng ngày
-- Trạng thái: TODO
+- Trạng thái: DONE
 - Phụ thuộc: M2.8.
 - Công việc:
   - Tập hợp cài đặt kích thước, luôn nổi và hành vi tự động.
   - Thêm tạm dừng/tiếp tục và ẩn/hiện từ khay hệ thống.
   - Thêm đưa thú cưng về vùng nhìn thấy.
   - Lưu cài đặt và khôi phục khi mở lại.
-- Nghiệm thu:
-  - Thao tác được từ giao diện và giữ đúng sau khi khởi động lại.
-- Bằng chứng: chưa có.
+    - Kiểm kê menu và settings hiện có, không tạo chức năng trùng.
+  - Tạm dừng: dừng di chuyển tự động, chuyển trạng thái tự động
+    và timeline hoạt ảnh; vẫn cho mở menu và kéo thủ công.
+  - Tiếp tục: đặt lại mốc thời gian để không nhảy frame hoặc vị trí.
+  - Ẩn: ẩn cửa sổ thú cưng và tạm ngừng cập nhật không cần thiết;
+    biểu tượng khay vẫn cho hiện lại hoặc thoát.
+  - Hiện lại: phục hồi trạng thái tạm dừng trước khi ẩn.
+  - Khởi động app luôn hiện thú cưng để tránh tưởng app không chạy.
+  - Chỉ lưu cài đặt lâu dài: kích thước, luôn nổi, chế độ hành vi
+    và các lựa chọn đã có; không lưu trạng thái ẩn/tạm dừng tạm thời.
+- Nghiệm thu:  
+  - Cài đặt lâu dài được khôi phục sau khi khởi động lại.
+  - Tạm dừng/tiếp tục và ẩn/hiện hoạt động đúng quy tắc trên.
+  - Luôn có cách hiện lại thú cưng từ khay hệ thống.
+- Bằng chứng bổ sung M3: kiểm kê trong docs/m3-validation.md; domain/runtime.py dùng đồng hồ phiên có pause/hidden/suspend, không ghi cờ tạm vào settings. Menu Cài đặt dùng lại size/on_top/automatic; thêm tạm dừng/hiện lại, watchdog khôi phục nếu mất khay; không cho ẩn nếu không có khay. test_runtime.py 3 PASS, test_daily_controls_qt.py 4 PASS: freeze/drag/rebase, ẩn/hiện giữ pause, khay mất/không có, lưu automatic và mở lại luôn hiện/chạy. Giữ tests Windows trực tiếp trong checklist.
+- Hậu kiểm M3: cập nhật khả dụng khay khi mở menu để hiện lại thao tác ẩn sau khi Explorer trở lại; cuối phiên test_daily_controls_qt.py có 9 test PASS (thêm system events/focus flag/frame cache/tray recovery). Không ghi đè bằng chứng các lần chạy trước.
 
 ### M3.2 — Biên màn hình và DPI
-- Trạng thái: TODO
+- Trạng thái: DONE
 - Phụ thuộc: M3.1.
 - Công việc:
   - Dùng vùng làm việc để tránh taskbar.
@@ -322,10 +341,10 @@
 - Nghiệm thu:
   - Thú cưng không bị mắc ngoài vùng có thể thao tác.
   - Trường hợp chưa có thiết bị thử được ghi rõ.
-- Bằng chứng: chưa có.
+- Bằng chứng bổ sung M3: domain/screens.py chọn vùng giao lớn nhất hoặc vùng gần nhất, clamp cả tọa độ âm/taskbar/gap, fit nếu work area nhỏ. Window theo dõi screenAdded/Removed, availableGeometry/geometry/logicalDPI và QWindow.screenChanged, gộp signal rồi reconcile. test_screens.py + test_screens_qt.py: 5 PASS, gồm màn hình âm/rút màn hình, resize work area, logicalDPI không nhân DPR hai lần. Chưa có phần cứng nhiều màn hình/mixed-DPI trong phiên này; checklist kiểm tra thực giữ riêng trong docs/m3-validation.md theo tiêu chí cho phép ghi rõ trường hợp chưa thử.
 
 ### M3.3 — Focus, chuột và sleep/resume
-- Trạng thái: TODO
+- Trạng thái: BLOCKED
 - Phụ thuộc: M3.2.
 - Công việc:
   - Kiểm tra không tự giành focus khi người dùng đang gõ.
@@ -335,11 +354,25 @@
 - Nghiệm thu:
   - Có kết quả kiểm tra trực tiếp trên Windows.
   - Không làm gián đoạn thao tác thông thường.
-- Bằng chứng: chưa có.
-
+- Bằng chứng bổ sung M3: đã triển khai virtual-clock bỏ gap dài, WM_POWERBROADCAST và đăng ký WTS lock/unlock trên native Windows; giữ pause/hidden qua resume, không dùng application-inactive để tạm dừng khi người dùng sang editor. test_system_events.py 1 PASS; test_daily_controls_qt.py hiện 6 PASS, gồm lock/sleep kết hợp, rebase, NoFocus/ShowWithoutActivating và alpha mask, kéo khi pause.
+- BLOCKED: 
+  - Xác nhận chủ dự án ngày 2026-11-05:
+    - Đã test và chấp nhận hành vi sử dụng trên Windows hiện tại.
+    - Cho phép chuyển sang M4.
+  - Giới hạn:
+    - Chưa có xác nhận riêng cho từng tình huống focus,
+      click-through, sleep/resume và khóa/mở khóa.
+    - Các mục chưa được xác nhận tiếp tục nằm trong
+      docs/m3-validation.md, không đánh dấu PASS.
+  - Kết luận: nghiệm thu có giới hạn cho nhu cầu dùng cá nhân.
 ### M3.4 — Tối ưu tài nguyên và log
-- Trạng thái: TODO
-- Phụ thuộc: M3.3.
+- Trạng thái: DONE
+- Phụ thuộc: M3.1.
+- Ghi chú:
+  - Có thể triển khai log và đo hiệu năng trong khi chờ nghiệm thu
+    thủ công M3.2/M3.3.
+  - Chạy lại kiểm tra liên quan nếu các task đó thay đổi vòng lặp
+    cập nhật hoặc quản lý cửa sổ.
 - Công việc:
   - Đo CPU/RAM khi idle, walk, đổi gói và chạy dài.
   - Kiểm tra bộ nhớ không tăng liên tục sau nhiều lần đổi gói.
@@ -350,10 +383,12 @@
   - Có số liệu đo thực tế.
   - Không còn rò rỉ hoặc mức sử dụng bất thường đã xác định.
   - Log không tăng vô hạn.
-- Bằng chứng: chưa có.
+- Bằng chứng bổ sung M3: tools/measure_runtime.py đo process CPU/Working Set/Private Usage bằng API Windows, dữ liệu temp. Baseline m3-before.json; m3-after-stable.json (probe v2) đo 4 trạng thái × 5 s, idle 120 s và 30 lần thay bộ. Idle vẽ 107 → 60 lần/5 s; pause/hidden có 0 tick; CPU idle 5 s nhiễu, không khẳng định giảm theo tỷ lệ. Private idle dài 31,641–31,750 MiB; sau đổi bộ 31,742–32,586 MiB không tăng đơn điệu, weakref frame cũ còn sống = 0. Đã sửa overhead giữ ctypes type của bộ đo v1, giữ file đo v1 làm lịch sử, không dùng chúng kết luận RAM app.
+- Bằng chứng kiểm tra: cache render/mask theo generation/state/frame/size/hướng, log xoay 256 KiB × 3 file chỉ event code/type (không lưu message/traceback/PII); test_diagnostics.py 2 PASS, test_daily_controls_qt.py hiện 8 PASS. Suite M1–M3: 89 test, 88 PASS, 1 SKIP symlink; 3 smoke exit 0, compileall PASS. Giới hạn: đo Windows process nhưng renderer offscreen, pet mẫu180px, chưa thay thế đo buổi làm việc với pet cá nhân.
+- Kết quả cuối bổ sung: sau sửa recovery khay và hủy WTS trước thay HWND, suite 90 test, 89 PASS, 1 SKIP symlink (23,089 s), 3 smoke exit 0, compileall PASS; 10 test domain/diagnostics trên Python không Qt PASS. Các thay đổi này không đổi vòng render trong phép đo. Link local và giới hạn Windows xem docs/m3-validation.md.
 
 ### M3.5 — Nghiệm thu sử dụng hằng ngày
-- Trạng thái: TODO
+- Trạng thái: DONE
 - Phụ thuộc: M3.4.
 - Công việc:
   - Dùng thử trong một buổi làm việc thực tế.
@@ -363,14 +398,24 @@
 - Nghiệm thu:
   - Chủ dự án xác nhận trải nghiệm sử dụng chấp nhận được.
   - Agent không tự đánh dấu bước dùng thử thủ công là PASS.
-- Bằng chứng: chưa có.
+- Bằng chứng bổ sung M3: đã có code/test/đo số liệu và checklist docs/m3-validation.md; giữ nguyên bằng chứng M1/M2. M3.1/M3.2/M3.4 DONE, không còn task code độc lập đủ điều kiện trong M3.
+- BLOCKED: 
+  - Xác nhận chủ dự án ngày 2026-11-05:
+    - Đã dùng thử trên Windows và báo ứng dụng hoạt động ổn.
+    - Chấp nhận trải nghiệm hiện tại để chuyển sang M4.
+    - Chưa có số liệu đo cho toàn bộ buổi dùng thử.
+    - Không coi xác nhận chung là bằng chứng đã thử mọi mục checklist.
+- Ghi nhận mới: chủ dự án xác nhận đã dùng thử M3 trên Windows, thấy ổn và chấp nhận chuyển M4. M3.5 DONE theo nghiệm thu có giới hạn này; trạng thái BLOCKED và bằng chứng cũ phía trên được giữ làm lịch sử. M3.3 và các ca chưa xác nhận riêng vẫn chưa được đánh dấu PASS.
 
 ## M4 — Đóng gói và bảo quản bản dùng cá nhân
 
 ### M4.1 — Tạo bản chạy độc lập
-- Trạng thái: TODO
+- Trạng thái: BLOCKED
 - Phụ thuộc: M3.5.
 - Công việc:
+  - Ưu tiên bản portable dạng thư mục: giải nén rồi chạy file .exe.
+  - Giữ nguyên application/organization identity và vị trí dữ liệu để bản .exe đọc được thư viện và settings hiện có.
+  - Chạy đúng khi mở từ Explorer hoặc thư mục làm việc khác; không phụ thuộc PYTHONPATH, .venv hoặc mã nguồn.
   - Chọn công cụ đóng gói và tạo bản Windows.
   - Đóng kèm icon, tài nguyên mẫu và metadata cần thiết.
   - Xử lý đúng đường dẫn tài nguyên sau khi đóng gói.
@@ -378,10 +423,12 @@
 - Nghiệm thu:
   - Chạy được trên máy Windows không cài Python.
   - Nhập gói và lưu settings hoạt động đúng.
-- Bằng chứng: chưa có.
+- Bằng chứng: build_portable.py + packaging/Launcher.cs tạo onedir local CPython/PySide6 (~76 MB), không cần tải/cài công cụ mới. PyInstaller pip không truy cập được; CUA tải qua Edge tự dừng vì không xác minh URL, không tiếp tục điều khiển browser. FetiDachi.exe chạy self-check từ CWD temp, PATH chỉ System32 và PYTHONHOME/PYTHONPATH sai: exit 0, import/decode/kích hoạt/lưu/mở lại/xóa/CLI pass; mọi Python/module/Qt plugin path nằm trong bundle, isolated=True. Giữ Itachi/DesktopPet và AppData, có icon/metadata/licenses; không đóng kèm gói cá nhân. Chưa có máy/VM sạch để kiểm tra độc lập mọi thành phần OS; ghi rõ Windows10/11 x64 + .NET Framework4.x của hệ điều hành.
+
+- Cập nhật cuối M4: triển khai và kiểm tra tự động hoàn tất; giữ BLOCKED vì tiêu chí chạy trên máy Windows sạch không cài Python chưa được thử vật lý. docs/m4-portable-check.json PASS với runtime/DLL/plugin trong bundle và Python host bị vô hiệu hóa. Không coi mô phỏng môi trường là nghiệm thu máy sạch.
 
 ### M4.2 — Khởi động cùng Windows, tùy chọn
-- Trạng thái: TODO
+- Trạng thái: SKIPPED
 - Phụ thuộc: M4.1.
 - Công việc:
   - Thêm tùy chọn bật/tắt khởi động cùng Windows.
@@ -391,10 +438,10 @@
 - Nghiệm thu:
   - Bật/tắt được và có thể hoàn tác.
   - Không tự thêm startup khi chưa có thao tác bật của người dùng.
-- Bằng chứng: chưa có.
+- Bằng chứng: TASKS.md đã SKIPPED theo phạm vi chủ dự án; không tạo startup/registry/shortcut trên máy thật, không cài single-instance toàn app trong task đã bỏ qua. Giữ khóa thư viện hiện có. Không bật startup trong kiểm thử M4.
 
 ### M4.3 — Sao lưu và khôi phục
-- Trạng thái: TODO
+- Trạng thái: DONE
 - Phụ thuộc: M4.1.
 - Công việc:
   - Hướng dẫn sao lưu thư viện và settings.
@@ -404,11 +451,11 @@
   - Không sao lưu API key cùng gói dữ liệu.
 - Nghiệm thu:
   - Khôi phục được lựa chọn, cài đặt và gói thú cưng.
-- Bằng chứng: chưa có.
+- Bằng chứng: backup.py, paths.py và CLI --backup-to/--restore-from/--profile-dir; 5 test backup PASS. Bản exe roundtrip lựa chọn/settings/tài nguyên, hash profile nguồn giữ nguyên; từ chối ghi đè profile đang tồn tại, rollback khi lỗi. Chỉ whitelist dữ liệu, không lấy API key/log/staging. Hướng dẫn và giới hạn ở docs/m4-validation.md.
 
 ### M4.4 — Bản desktop cá nhân hoàn chỉnh
-- Trạng thái: TODO
-- Phụ thuộc: M4.2, M4.3.
+- Trạng thái: BLOCKED
+- Phụ thuộc: M4.3.
 - Công việc:
   - Kiểm tra mở, nhập, đổi, xóa, thoát và mở lại bản đóng gói.
   - Thử thay bản chương trình mới mà vẫn giữ dữ liệu người dùng.
@@ -417,59 +464,119 @@
 - Nghiệm thu:
   - Có bản desktop đủ dùng hằng ngày.
   - Không cần server hoặc kết nối mạng để sử dụng thú cưng đã có.
-- Bằng chứng: chưa có.
+- Bằng chứng: đã thực hiện sau M4.3. Bản portable 0.4.0 và ZIP có icon/runtime/sample/licenses/checksums; docs/m4-portable-check.json PASS nhập/chọn/xóa/mở lại, backup/restore, thay thư mục chương trình cùng profile, CWD và đường dẫn Unicode/khoảng trắng; native Windows smoke PASS. Suite 95 test: 94 PASS, 1 SKIP (host không cho tạo symlink); compileall PASS. docs/m4-validation.md có build/rollback/checklist. Chờ chủ dự án thử Explorer trên Windows sạch và dùng trực tiếp bản đóng gói; không đánh dấu nghiệm thu hằng ngày bằng smoke test. Không bật startup, M5 chưa bắt đầu.
 - Ghi chú:
   - Có thể dừng dự án ở mốc này nếu đã đáp ứng nhu cầu.
   - Không cần hệ thống tự cập nhật hoặc phát hành công khai.
 
 ## M5 — Công cụ chuẩn bị thú cưng local
 
-### M5.1 — Nhập bộ frame từ thư mục
+### M5.1 — Nhận bộ frame và cấu hình nhân vật
 - Trạng thái: TODO
-- Phụ thuộc: M4.4.
+- Phụ thuộc: M2.8.
 - Công việc:
-  - Tạo công cụ local nhận các thư mục idle, walk và sleep.
-  - Cho đặt tên, ID, FPS, canvas và anchor.
-  - Dùng lại schema và validator hiện có.
+  - Kiểm kê công cụ đóng gói và xử lý ảnh đã có trước khi viết mới.
+  - Tạo công cụ local nhận thư mục PNG theo hành động:
+    idle, walk, sleep và drag nếu có.
+  - idle bắt buộc; hành động thiếu dùng fallback theo manifest v1.
+  - Cho cấu hình ID, tên, FPS, loop, canvas và anchor.
+  - Sắp xếp frame theo thứ tự số tự nhiên:
+    1.png, 2.png, 10.png.
+  - Báo rõ thứ tự được chọn trước khi xuất.
+  - Kiểm tra ảnh hỏng, thư mục rỗng và giới hạn tài nguyên.
+  - Không suy ra ID từ tên hiển thị một cách âm thầm.
 - Nghiệm thu:
-  - Tạo được manifest hợp lệ từ bộ frame cá nhân.
+  - Đọc được bộ frame hợp lệ.
+  - Bộ chỉ có idle vẫn được hỗ trợ theo hợp đồng hiện có.
+  - Từ chối dữ liệu lỗi với thông báo rõ.
+  - Logic cấu hình và thứ tự frame có kiểm thử.
 - Bằng chứng: chưa có.
 
 ### M5.2 — Chuẩn hóa tài nguyên
 - Trạng thái: TODO
 - Phụ thuộc: M5.1.
 - Công việc:
-  - Sắp xếp frame theo thứ tự rõ ràng.
-  - Chuẩn hóa kích thước và định dạng RGBA.
-  - Cho điều chỉnh điểm neo và khoảng trống.
-  - Ghi kết quả sang thư mục mới, giữ nguyên bản gốc.
-  - Thêm tách nền chỉ khi tài nguyên thực tế cần.
+  - Chuẩn hóa ảnh thành PNG RGBA trên canvas chung.
+  - Giữ tỷ lệ hình; không kéo méo nhân vật.
+  - Cho cấu hình tỷ lệ, vị trí và anchor.
+  - Áp dụng cùng phép biến đổi cho chuỗi frame cùng hành động;
+    tránh tự co giãn riêng từng frame gây rung hoặc đổi kích thước.
+  - Không tự crop bỏ chuyển động của tay, chân hoặc tóc.
+  - Giữ alpha hiện có.
+  - Nếu ảnh có nền, thông báo rõ; chưa tự thêm model tách nền.
+  - Ghi đầu ra sang thư mục mới.
+  - Từ chối ghi đè dữ liệu nguồn hoặc đầu ra có sẵn.
 - Nghiệm thu:
-  - Bộ frame có canvas và anchor nhất quán.
-  - Không làm mất hoặc ghi đè tài nguyên nguồn.
+  - Canvas đúng kích thước, anchor nằm trong giới hạn.
+  - Không méo hình hoặc mất bộ phận do crop ngoài ý muốn.
+  - Hash tài nguyên nguồn không thay đổi sau xử lý.
+  - Có kiểm thử ảnh khác kích thước, alpha và đường dẫn đầu ra.
 - Bằng chứng: chưa có.
 
-### M5.3 — Preview và xuất gói
+### M5.3 — Preview và điều chỉnh
 - Trạng thái: TODO
 - Phụ thuộc: M5.2.
 - Công việc:
-  - Preview trên nền sáng, tối và caro.
-  - Cho xem từng hành động và chỉnh FPS.
-  - Xuất .petpack bằng công cụ đóng gói hiện có.
-  - Kiểm tra gói trước khi báo xuất thành công.
+  - Tạo cửa sổ preview local tối giản bằng PySide6.
+  - Tái sử dụng bộ phát hoạt ảnh hiện có.
+  - Cho chọn hành động, phát/tạm dừng và xem từng frame.
+  - Cho thay FPS và xem ngay kết quả.
+  - Có nền sáng, tối và caro để kiểm tra alpha.
+  - Hiển thị canvas và điểm neo tùy chọn.
+  - Không tự lưu thay đổi vào tài nguyên gốc.
 - Nghiệm thu:
-  - Gói xuất ra nhập và chạy được trong app desktop.
-  - Có thể tạo thú cưng mới mà không sửa mã nguồn.
+  - Xem được các hành động và fallback.
+  - FPS, loop và thứ tự đúng với cấu hình xuất.
+  - Thay đổi nền giúp kiểm tra viền và vùng trong suốt.
+  - Có Qt test phù hợp; kiểm tra trực quan ghi riêng.
+- Bằng chứng: chưa có.
+
+### M5.4 — Xuất .petpack
+- Trạng thái: TODO
+- Phụ thuộc: M5.3.
+- Công việc:
+  - Tạo manifest v1 và preview.png.
+  - Dùng lại bộ đóng gói hiện có, mở rộng khi cần.
+  - Đặt manifest.json tại gốc archive.
+  - Kiểm tra bằng validator và giới hạn importer M2.
+  - Xuất qua file tạm; chỉ công bố file cuối khi hoàn tất.
+  - Không ghi đè gói đã có nếu chưa có lựa chọn rõ ràng.
+  - Không tự nhập gói vào thư viện thật.
+- Nghiệm thu:
+  - Gói có CRC hợp lệ và đủ tài nguyên tham chiếu.
+  - Nhập được vào thư viện thử nghiệm bằng importer M2.
+  - Player nạp và phát được gói xuất ra.
+  - Xuất lỗi không để lại file cuối dang dở.
+- Bằng chứng: chưa có.
+
+### M5.5 — Kiểm tra và hướng dẫn sử dụng
+- Trạng thái: TODO
+- Phụ thuộc: M5.4.
+- Công việc:
+  - Chạy test phù hợp cho cấu hình, ảnh, preview và đóng gói.
+  - Thử luồng thư mục frame → chuẩn hóa → preview
+    → xuất gói → nhập vào profile thử → kích hoạt.
+  - Dùng bộ mẫu hiện có làm fixture nếu phù hợp.
+  - Hướng dẫn cách lấy frame từ spritesheet bằng công cụ bên ngoài;
+    chưa bắt buộc xây chức năng tách spritesheet tự động.
+  - Ghi lệnh khởi chạy và ví dụ cấu hình trong tài liệu.
+  - Cập nhật docs/m5-validation.md và folder-structure.md.
+- Nghiệm thu:
+  - Tạo được nhân vật mới mà không sửa code ứng dụng.
+  - Không thay đổi tài nguyên nguồn hoặc dữ liệu người dùng thật.
+  - Có bằng chứng kiểm thử và checklist trực quan.
+  - Công cụ chạy được từ môi trường phát triển.
+  - Dừng trước M6.
 - Bằng chứng: chưa có.
 - Ghi chú:
-  - Bắt đầu bằng CLI hoặc cửa sổ local tối giản.
-  - Chưa cần web editor.
+  - Đóng gói lại công cụ vào bản EXE là công việc riêng nếu cần.
+  - Không coi bản portable M4 cũ đã tự có tính năng M5.
 
 ## M6 — Cá nhân hóa bằng AI, tùy chọn
 
 ### M6.1 — Thử nghiệm chất lượng và cách tạo
 - Trạng thái: TODO
-- Phụ thuộc: M5.3.
+- Phụ thuộc: M5.5.
 - Công việc:
   - Chọn một loài và một phong cách cho lần thử đầu.
   - Thử tạo hình chuẩn rồi tạo các hoạt ảnh.

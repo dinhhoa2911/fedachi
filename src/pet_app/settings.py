@@ -12,6 +12,7 @@ class Settings:
     size: int = 180
     on_top: bool = True
     selected_pet_id: str = "sample-cat"
+    automatic: bool = True
 
     @classmethod
     def load(cls, path: Path):
@@ -26,6 +27,8 @@ class Settings:
             result.size = max(96, min(320, result.size))
             if type(data.get("on_top")) is bool:
                 result.on_top = data["on_top"]
+            if type(data.get("automatic")) is bool:
+                result.automatic = data["automatic"]
             selected = data.get("selected_pet_id")
             if isinstance(selected, str) and re.fullmatch(r"[A-Za-z0-9-]{1,64}", selected):
                 result.selected_pet_id = selected

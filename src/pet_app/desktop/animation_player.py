@@ -1,6 +1,5 @@
 ﻿"""Preloaded PNG animation player with an offline code-rendered fallback."""
 from pathlib import Path
-import sys
 
 from PySide6.QtCore import QPointF, QThread
 from PySide6.QtGui import QGuiApplication, QPainter, QPixmap
@@ -9,6 +8,7 @@ from pet_app.desktop.code_renderer import paint_pet
 from pet_app.domain.animation import Timeline, layout
 from pet_app.packages.manifest import ManifestError
 from pet_app.packages.images import prepare_pet
+from pet_app.diagnostics import report_error
 
 
 class AnimationPlayer:
@@ -17,6 +17,7 @@ class AnimationPlayer:
         self.timeline = None
         self._frames = {}
         self.last_error = None
+        self.generation = 0
 
     @property
     def using_png(self):
@@ -32,7 +33,7 @@ class AnimationPlayer:
             return self.adopt(prepare_pet(directory))
         except (ManifestError, MemoryError) as error:
             self.last_error = str(error)
-            print(f'Pet resources: {error}', file=sys.stderr)
+            report_error("pet_load_failed", error)
             return False
 
     def adopt(self, prepared):
@@ -49,6 +50,7 @@ class AnimationPlayer:
         self.manifest, self._frames = prepared.manifest, frames
         self.timeline = Timeline(prepared.manifest)
         self.last_error = None
+        self.generation += 1
         return True
 
     def preview_pixmap(self):
@@ -58,6 +60,13 @@ class AnimationPlayer:
         self._frames.clear()
         self.manifest = self.timeline = None
         self.last_error = None
+        self.generation += 1
+
+    def frame_key(self, state, now, direction, size):
+        if self.manifest:
+            animation, index = self.timeline.select(state, now)
+            return self.generation, state, animation.frames[index], direction, size
+        return self.generation, state, int(max(0, now) * 30), direction, size
 
     def geometry(self, size):
         if self.manifest:

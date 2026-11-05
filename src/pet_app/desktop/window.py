@@ -5,8 +5,12 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QRegion
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon, QWidget
 from pet_app.domain.behavior import Behavior, State
+from pet_app.domain.runtime import SessionClock
+from pet_app.domain.screens import Box, place_window
+from pet_app.domain.system_events import session_event
 from pet_app.desktop.animation_player import AnimationPlayer
 from pet_app.packages.library import Library
+from pet_app.diagnostics import report_error
 
 SAMPLE_PET = Path(__file__).resolve().parents[1] / "assets/sample-cat"
 
@@ -16,11 +20,14 @@ class PetWindow(QWidget):
         super().__init__()
         self.settings, self.settings_path = settings, settings_path
         self.library = library or Library(settings_path.parent / "library")
-        self.library.cleanup_staging()
+        cleanup_warning = self.library.cleanup_staging()
+        if cleanup_warning:
+            report_error("staging_cleanup_failed", OSError())
         self.library_dialog = None
         self._closing = False
         self._pending_delete = None
         self.behavior = Behavior()
+        self.behavior.automatic = settings.automatic
         self.player = AnimationPlayer()
         self.active_pet_id = None
         if pet_directory is not None:
@@ -34,8 +41,13 @@ class PetWindow(QWidget):
             settings.selected_pet_id = self.active_pet_id or "sample-cat"
         self.drag_offset = None
         self.started = self.last_tick = time.monotonic()
+        self.clock = SessionClock(self.started)
+        self._power_suspended = self._session_locked = False
+        self._session_handle = None
+        self.system_notifications_available = False
         self.walk_remainder = 0.0
         self._resize_anchor = self._resize_position = None
+        self._rendered_key = self._rendered_image = None
         self.setWindowTitle("Itachi Desktop Pet")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -47,16 +59,21 @@ class PetWindow(QWidget):
         self.keep_on_screen()
         self.menu = QMenu()
         for label, state in (("Đứng", State.IDLE), ("Đi", State.WALK), ("Ngủ", State.SLEEP)):
-            self.menu.addAction(label, lambda checked=False, s=state: self.behavior.set_state(s))
-        auto = self.menu.addAction("Tự đổi hành động")
-        auto.setCheckable(True)
-        auto.setChecked(True)
-        auto.toggled.connect(lambda enabled: setattr(self.behavior, "automatic", enabled))
-        top = self.menu.addAction("Luôn nổi")
+            self.menu.addAction(label, lambda checked=False, s=state: self.set_state(s))
+        self.pause_action = self.menu.addAction("Tạm dừng")
+        self.pause_action.setCheckable(True)
+        self.pause_action.toggled.connect(self.set_paused)
+        self.hide_action = self.menu.addAction("Ẩn thú cưng", self.toggle_pet_hidden)
+        self.settings_menu = self.menu.addMenu("Cài đặt")
+        self.auto_action = self.settings_menu.addAction("Tự đổi hành động")
+        self.auto_action.setCheckable(True)
+        self.auto_action.setChecked(settings.automatic)
+        self.auto_action.toggled.connect(self.set_automatic)
+        top = self.settings_menu.addAction("Luôn nổi")
         top.setCheckable(True)
         top.setChecked(settings.on_top)
         top.toggled.connect(self.toggle_top)
-        sizes = self.menu.addMenu("Kích thước")
+        sizes = self.settings_menu.addMenu("Kích thước")
         for size in (120, 180, 240):
             sizes.addAction(str(size), lambda checked=False, s=size: self.change_size(s))
         self.menu.addSeparator()
@@ -70,10 +87,111 @@ class PetWindow(QWidget):
         self.tray.setContextMenu(self.menu)
         if QSystemTrayIcon.isSystemTrayAvailable():
             self.tray.show()
+        self.hide_action.setEnabled(self.can_hide())
+        self.tray.activated.connect(self._tray_activated)
+        self.menu.aboutToShow.connect(self._check_tray)
+        self.tray_watchdog = QTimer(self)
+        self.tray_watchdog.setInterval(5000)
+        self.tray_watchdog.timeout.connect(self._check_tray)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(33)
+        self.screen_timer = QTimer(self)
+        self.screen_timer.setSingleShot(True)
+        self.screen_timer.timeout.connect(self._reconcile_screens)
+        self._screen_connections = []
+        self._screen_window = None
+        self._refresh_screen_watchers()
+        QApplication.instance().screenAdded.connect(self._screen_topology_changed)
+        QApplication.instance().screenRemoved.connect(self._screen_topology_changed)
         QApplication.instance().aboutToQuit.connect(self.save_settings)
+        self._refresh_frame()
+
+    def set_state(self, state):
+        self.behavior.set_state(state)
+        self._refresh_frame()
+
+    def _refresh_frame(self, force=False):
+        """Prepare pixels/mask BEFORE Qt computes the next paint's clip region."""
+        key = self.player.frame_key(self.behavior.state, self.clock.elapsed,
+                                    self.behavior.direction, self.width())
+        changed = key != self._rendered_key
+        if changed:
+            image = QPixmap(self.size())
+            image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(image)
+            self.player.paint(painter, self.width(), self.behavior.state,
+                              self.clock.elapsed, self.behavior.direction)
+            painter.end()
+            # Publish before setMask, which can cause native expose events.
+            self._rendered_key, self._rendered_image = key, image
+            mask = QRegion(image.mask())
+            if mask != self.mask():
+                self.setMask(mask)
+        if changed or force:
+            # Dirty the entire NEW shape, including pixels outside the old mask.
+            self.update(self.rect())
+        return changed
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self._rendered_image is not None:
+            self._refresh_frame(force=True)
+
+    def set_automatic(self, enabled):
+        self.behavior.automatic = self.settings.automatic = bool(enabled)
+        self.auto_action.setChecked(bool(enabled))
+        self.save_settings()
+
+    def _sync_updates(self):
+        self.last_tick = self.clock.last
+        if self.clock.running:
+            self.timer.start(33)
+        else:
+            self.timer.stop()
+
+    def set_paused(self, paused):
+        if self.clock.paused == bool(paused):
+            return
+        self.clock.set_paused(paused, time.monotonic())
+        self.pause_action.setChecked(bool(paused))
+        self._sync_updates()
+        self._refresh_frame(force=True)
+
+    def can_hide(self):
+        return QSystemTrayIcon.isSystemTrayAvailable() and self.tray.isVisible()
+
+    def toggle_pet_hidden(self):
+        self.set_pet_hidden(not self.clock.hidden)
+
+    def set_pet_hidden(self, hidden):
+        if hidden and not self.can_hide():
+            self.hide_action.setEnabled(False)
+            return False
+        self.clock.set_hidden(hidden, time.monotonic())
+        self._sync_updates()
+        self.hide_action.setText("Hiện thú cưng" if hidden else "Ẩn thú cưng")
+        if hidden:
+            self.hide()
+            self.tray_watchdog.start()
+        else:
+            self.tray_watchdog.stop()
+            self.keep_on_screen()
+            self.show()
+            self._refresh_frame(force=True)
+        return True
+
+    def _check_tray(self):
+        if QSystemTrayIcon.isSystemTrayAvailable() and not self.tray.isVisible():
+            self.tray.show()  # Explorer/tray may have returned since app startup.
+        available = self.can_hide()
+        if self.clock.hidden and not available:
+            self.set_pet_hidden(False)
+        self.hide_action.setEnabled(available)
+
+    def _tray_activated(self, reason):
+        if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self.set_pet_hidden(False)
 
     def pet_icon(self):
         image = self.player.preview_pixmap()
@@ -133,7 +251,7 @@ class PetWindow(QWidget):
             panel.refresh(entry.pet_id)
             panel.status.setText(f"Đang dùng {entry.name}." if saved else
                                  "Đã đổi thú cưng nhưng không lưu được cài đặt; kiểm tra quyền ghi.")
-            self.update()
+            self._refresh_frame(force=True)
             if after:
                 after()
         return panel.run_job(lambda cancel, progress: prepare_pet(entry.root, cancel, progress),
@@ -201,20 +319,131 @@ class PetWindow(QWidget):
                              removed, "Đang xóa gói…")
 
     def keep_on_screen(self):
-        center = self.frameGeometry().center()
-        screen = QApplication.screenAt(center) or QApplication.primaryScreen()
-        area = screen.availableGeometry()
-        self.move(max(area.left(), min(self.x(), area.right() - self.width() + 1)),
-                  max(area.top(), min(self.y(), area.bottom() - self.height() + 1)))
+        areas = []
+        for screen in QApplication.screens():
+            area = screen.availableGeometry()
+            areas.append(Box(area.x(), area.y(), area.width(), area.height()))
+        placed = place_window(Box(self.x(), self.y(), self.width(), self.height()), areas)
+        if (placed.width, placed.height) != (self.width(), self.height()):
+            self.setFixedSize(placed.width, placed.height)
+        self.move(placed.x, placed.y)
+
+    def _refresh_screen_watchers(self):
+        for signal in self._screen_connections:
+            try:
+                signal.disconnect(self._schedule_screen_reconcile)
+            except (RuntimeError, TypeError):
+                pass  # The OS may already have destroyed a removed QScreen.
+        self._screen_connections = []
+        for screen in QApplication.screens():
+            for signal in (screen.availableGeometryChanged, screen.geometryChanged, screen.logicalDotsPerInchChanged):
+                signal.connect(self._schedule_screen_reconcile)
+                self._screen_connections.append(signal)
+
+    def _screen_topology_changed(self, *args):
+        self._refresh_screen_watchers()
+        self._schedule_screen_reconcile()
+
+    def _schedule_screen_reconcile(self, *args):
+        self.screen_timer.start(0)  # Coalesce geometry/DPI bursts into one reconciliation.
+
+    def _reconcile_screens(self):
+        self.keep_on_screen()
+        self._resize_anchor = self._resize_position = None
+        self._refresh_frame(force=True)
+
+    def showEvent(self, event):
+        self._refresh_frame(force=True)
+        super().showEvent(event)
+        handle = self.windowHandle()
+        if handle is not self._screen_window:
+            if self._screen_window is not None:
+                try:
+                    self._screen_window.screenChanged.disconnect(self._schedule_screen_reconcile)
+                except (RuntimeError, TypeError):
+                    pass
+            self._screen_window = handle
+            if handle is not None:
+                handle.screenChanged.connect(self._schedule_screen_reconcile)
+        self._register_session_notifications()
+
+    def _register_session_notifications(self):
+        if sys.platform != "win32" or QApplication.platformName() != "windows":
+            return
+        import ctypes
+        from ctypes import wintypes
+        handle = int(self.winId())
+        if self._session_handle == handle:
+            return
+        self._unregister_session_notifications()
+        try:
+            register = ctypes.WinDLL("wtsapi32", use_last_error=True).WTSRegisterSessionNotification
+            register.argtypes = [wintypes.HWND, wintypes.DWORD]
+            register.restype = wintypes.BOOL
+            self.system_notifications_available = bool(register(handle, 0))
+            if self.system_notifications_available:
+                self._session_handle = handle
+            else:
+                report_error("session_notifications_failed", OSError())
+        except OSError as error:
+            report_error("session_notifications_failed", error)
+            self.system_notifications_available = False
+
+    def _unregister_session_notifications(self):
+        if self._session_handle is not None:
+            import ctypes
+            from ctypes import wintypes
+            try:
+                unregister = ctypes.WinDLL("wtsapi32").WTSUnRegisterSessionNotification
+                unregister.argtypes = [wintypes.HWND]
+                unregister.restype = wintypes.BOOL
+                unregister(self._session_handle)
+            except OSError as error:
+                report_error("session_unregister_failed", error)
+            self._session_handle = None
+        self.system_notifications_available = False
+
+    def handle_system_event(self, event):
+        if event == "sleep":
+            self._power_suspended = True
+        elif event == "wake":
+            self._power_suspended = False
+        elif event == "lock":
+            self._session_locked = True
+        elif event == "unlock":
+            self._session_locked = False
+        else:
+            return
+        self.clock.set_suspended(self._power_suspended or self._session_locked, time.monotonic())
+        self._sync_updates()
+        if event in ("wake", "unlock"):
+            self._schedule_screen_reconcile()
+
+    def nativeEvent(self, event_type, message):
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+            native = wintypes.MSG.from_address(int(message))
+            event = session_event(native.message, native.wParam)
+            if event is not None:
+                self.handle_system_event(event)
+        return False, 0
 
     def reset_position(self):
+        if self.clock.hidden:
+            self.set_pet_hidden(False)
         area = QApplication.primaryScreen().availableGeometry()
         self.move(area.right() - self.width() - 30, area.bottom() - self.height())
+        self.keep_on_screen()
 
     def toggle_top(self, enabled):
+        visible = self.isVisible()
         self.settings.on_top = enabled
+        self._unregister_session_notifications()  # Flags may recreate the HWND.
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, enabled)
-        self.show()
+        if visible:
+            self.show()
+        self.save_settings()
 
     def change_size(self, size):
         old_anchor = self.player.geometry(self.width())
@@ -231,11 +460,15 @@ class PetWindow(QWidget):
         self._resize_position = self.pos()
         self._resize_anchor = (global_anchor if requested == self.pos()
                                else (self.x() + new_anchor.anchor_x, self.y() + new_anchor.anchor_y))
+        self._refresh_frame(force=True)
+        self.save_settings()
 
     def tick(self):
         now = time.monotonic()
-        dt = min(now - self.last_tick, .1)
+        dt = self.clock.advance(now)
         self.last_tick = now
+        if not self.clock.running:
+            return
         self.behavior.tick(dt)
         if self.behavior.state == State.WALK and self.drag_offset is None:
             self.walk_remainder += 45 * dt * self.behavior.direction
@@ -246,25 +479,18 @@ class PetWindow(QWidget):
             self.keep_on_screen()
             if step and self.x() == previous:
                 self.behavior.direction *= -1
-        self.update()
+        self._refresh_frame()
 
     def paintEvent(self, event):
-        image = QPixmap(self.size())
-        image.fill(Qt.GlobalColor.transparent)
-        p = QPainter(image)
-        self.player.paint(p, self.width(), self.behavior.state,
-                          time.monotonic() - self.started, self.behavior.direction)
-        p.end()
-        # Native window mask lets transparent pixels pass mouse events through.
-        self.setMask(QRegion(image.mask()))
         painter = QPainter(self)
-        painter.drawPixmap(0, 0, image)
+        if self._rendered_image is not None:
+            painter.drawPixmap(0, 0, self._rendered_image)
         painter.end()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.drag_offset = event.globalPosition().toPoint() - self.pos()
-            self.behavior.set_state(State.DRAG)
+            self.set_state(State.DRAG)
 
     def mouseMoveEvent(self, event):
         if self.drag_offset is not None:
@@ -274,7 +500,7 @@ class PetWindow(QWidget):
         if event.button() == Qt.MouseButton.LeftButton and self.drag_offset is not None:
             self.drag_offset = None
             self.keep_on_screen()
-            self.behavior.set_state(State.IDLE)
+            self.set_state(State.IDLE)
 
     def contextMenuEvent(self, event):
         self.menu.popup(event.globalPos())
@@ -286,7 +512,7 @@ class PetWindow(QWidget):
             self.settings.save(self.settings_path)
             return True
         except OSError as error:
-            print(f"Không lưu được cài đặt: {error}", file=sys.stderr)
+            report_error("settings_save_failed", error)
             return False
 
     def closeEvent(self, event):
@@ -296,9 +522,13 @@ class PetWindow(QWidget):
             event.ignore()
             return
         self.timer.stop()
+        self.tray_watchdog.stop()
+        self.screen_timer.stop()
+        self._unregister_session_notifications()
         self.tray.hide()
         if self.library_dialog:
             self.library_dialog.hide()
         self.player.clear()
+        self._rendered_key = self._rendered_image = None
         QApplication.instance().quit()
         event.accept()

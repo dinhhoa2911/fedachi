@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "itachi-desktop-pet"
-version = "0.1.0"
+version = "0.4.1"
 description = "Offline desktop companion for Windows"
 requires-python = ">=3.11"
 dependencies = ["PySide6>=6.8,<7"]
@@ -16,4 +16,4 @@ desktop-pet = "pet_app.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pet_app = ["assets/sample-cat/*.json", "assets/sample-cat/*.md", "assets/sample-cat/*.png", "assets/sample-cat/animations/*/*.png"]
+pet_app = ["assets/*.ico", "assets/sample-cat/*.json", "assets/sample-cat/*.md", "assets/sample-cat/*.png", "assets/sample-cat/animations/*/*.png"]

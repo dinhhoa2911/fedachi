@@ -1,0 +1,48 @@
+{
+  "version": "0.4.0",
+  "platform": "windows",
+  "ok": false,
+  "profile": "temporary_only",
+  "paint_events": 153,
+  "first_paints": 106,
+  "mask_changes_inside_paint": 106,
+  "incomplete_first_paints": 102,
+  "examples": [
+    {
+      "state": "idle",
+      "size": 120,
+      "direction": -1,
+      "missing_pixels": 283
+    },
+    {
+      "state": "idle",
+      "size": 120,
+      "direction": -1,
+      "missing_pixels": 209
+    },
+    {
+      "state": "idle",
+      "size": 120,
+      "direction": -1,
+      "missing_pixels": 41
+    },
+    {
+      "state": "idle",
+      "size": 120,
+      "direction": 1,
+      "missing_pixels": 231
+    },
+    {
+      "state": "idle",
+      "size": 120,
+      "direction": 1,
+      "missing_pixels": 424
+    }
+  ],
+  "checks": {
+    "frame_action_direction_size_native_regions": true,
+    "os_hit_route_points": 1296,
+    "drag_while_paused_resume": true
+  },
+  "native_hit_route_failures": 32
+}

@@ -1,0 +1,17 @@
+{
+  "version": "0.4.1",
+  "platform": "windows",
+  "ok": true,
+  "profile": "temporary_only",
+  "paint_events": 107,
+  "first_paints": 106,
+  "mask_changes_inside_paint": 0,
+  "incomplete_first_paints": 0,
+  "examples": [],
+  "checks": {
+    "frame_action_direction_size_native_regions": true,
+    "os_hit_route_points": 1296,
+    "drag_while_paused_resume": true
+  },
+  "native_hit_route_failures": 0
+}

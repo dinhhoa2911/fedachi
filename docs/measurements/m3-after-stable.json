@@ -1,0 +1,674 @@
+{
+  "platform": "win32",
+  "qt": "6.12.0",
+  "qpa": "offscreen",
+  "pet": "bundled sample, 180px, 37 cached PNGs",
+  "cpu_units": "100% = one logical CPU",
+  "probe_version": 2,
+  "conditions": {
+    "idle": {
+      "seconds": 5.0,
+      "cpu_one_core_percent": 3.125,
+      "paints": 60,
+      "ticks": 106,
+      "memory": [
+        {
+          "working_set_mib": 51.055,
+          "private_mib": 30.98
+        },
+        {
+          "working_set_mib": 51.098,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.098,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.102,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.102,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.102,
+          "private_mib": 31.719
+        }
+      ]
+    },
+    "walk": {
+      "seconds": 5.015,
+      "cpu_one_core_percent": 2.181,
+      "paints": 60,
+      "ticks": 106,
+      "memory": [
+        {
+          "working_set_mib": 51.113,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.137,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.137,
+          "private_mib": 31.719
+        },
+        {
+          "working_set_mib": 51.195,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.195,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        }
+      ]
+    },
+    "paused": {
+      "seconds": 5.0,
+      "cpu_one_core_percent": 0.0,
+      "paints": 1,
+      "ticks": 0,
+      "memory": [
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.199,
+          "private_mib": 31.75
+        }
+      ]
+    },
+    "hidden": {
+      "seconds": 5.0,
+      "cpu_one_core_percent": 0.0,
+      "paints": 0,
+      "ticks": 0,
+      "memory": [
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        }
+      ]
+    },
+    "long_idle": {
+      "seconds": 120.0,
+      "cpu_one_core_percent": 1.875,
+      "paints": 1441,
+      "ticks": 2532,
+      "memory": [
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.203,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.207,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.207,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.207,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.207,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.207,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.211,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.211,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.211,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.211,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.211,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.211,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.215,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.219,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.219,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 51.219,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.07,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.07,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.074,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.074,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.074,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.074,
+          "private_mib": 31.75
+        },
+        {
+          "working_set_mib": 31.102,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.113,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.113,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.113,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.113,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.113,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.117,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.117,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.117,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.117,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.117,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.121,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.125,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.133,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.152,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.156,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.156,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.168,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.195,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.195,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.195,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.195,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.195,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.199,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.199,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.199,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.199,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.199,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.199,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.211,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.215,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.34,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.348,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.359,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.359,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.363,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.363,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.363,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.363,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.367,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        },
+        {
+          "working_set_mib": 31.371,
+          "private_mib": 31.641
+        }
+      ]
+    }
+  },
+  "swap_samples": [
+    {
+      "cycle": 0,
+      "live_old_wrappers": 0,
+      "working_set_mib": 47.465,
+      "private_mib": 32.176
+    },
+    {
+      "cycle": 5,
+      "live_old_wrappers": 0,
+      "working_set_mib": 46.797,
+      "private_mib": 31.977
+    },
+    {
+      "cycle": 10,
+      "live_old_wrappers": 0,
+      "working_set_mib": 47.16,
+      "private_mib": 31.836
+    },
+    {
+      "cycle": 15,
+      "live_old_wrappers": 0,
+      "working_set_mib": 47.066,
+      "private_mib": 31.742
+    },
+    {
+      "cycle": 20,
+      "live_old_wrappers": 0,
+      "working_set_mib": 47.543,
+      "private_mib": 32.586
+    },
+    {
+      "cycle": 25,
+      "live_old_wrappers": 0,
+      "working_set_mib": 47.199,
+      "private_mib": 31.859
+    },
+    {
+      "cycle": 30,
+      "live_old_wrappers": 0,
+      "working_set_mib": 47.547,
+      "private_mib": 32.586
+    }
+  ]
+}

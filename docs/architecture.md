@@ -3,7 +3,10 @@
 Ứng dụng dùng cá nhân trên Windows, offline sau khi có tài nguyên. Chỉ sử dụng filesystem local và JSON; không cần database, dịch vụ backend, tài khoản, thanh toán, cửa hàng hoặc website. Giữ các chức năng M1. M2 bổ sung archive/importer/thư viện và giao diện tối thiểu; công cụ AI/local chuẩn bị tài nguyên là tùy chọn ở các mốc sau, không tự gọi API trả phí.
 
 - `domain/behavior.py`: máy trạng thái, thời gian chờ và hướng đi; không import Qt.
-- `desktop/window.py`: vòng lặp 30 FPS, tọa độ cửa sổ, kéo, menu, khay và mask nhận chuột.
+- `domain/runtime.py`: SessionClock tích lũy elapsed đang chạy, cờ pause/hidden/suspended chỉ trong phiên; bỏ gap >2 s, cap dt0,1 s, không bù thời gian khi tiếp tục.
+- `domain/screens.py`: chọn/clamp/fit work area có giao lớn nhất hoặc gần nhất, hỗ trợ tọa độ âm/gap; chỉ dùng logical coordinates, không import Qt.
+- `domain/system_events.py`: ánh xạ mã power/session Windows sang sleep/wake/lock/unlock, không gọi API nền tảng.
+- `desktop/window.py`: timer mục tiêu 33 ms (tần số thực phụ thuộc Qt/OS), chỉ render khi hình đổi; tọa độ cửa sổ, kéo, menu, khay và mask nhận chuột.
 - `packages/manifest.py`: đọc manifest v1 từ thư mục local, kiểm tra kiểu, đường dẫn, header PNG và giới hạn; không import Qt.
 - `packages/archive.py`: kiểm tra ZIP/tên Windows, đọc chunk có giới hạn vào stage riêng, xác minh đường dẫn trước khi xóa; không import Qt.
 - `packages/library.py`: thư viện filesystem, metadata, khóa OS liên tiến trình, import/commit bằng rename, dọn staging và xóa/cách ly. Không phụ thuộc widget; decoder Qt được nạp lười khi cần nhập.
@@ -14,10 +17,11 @@
 - `desktop/library_dialog.py`: cửa sổ local danh sách/preview, nhập/chọn/xóa, tiến độ, trạng thái và chặn thao tác chồng nhau; chỉ decode preview khi liệt kê.
 - `desktop/jobs.py`: QThread chạy importer/chuẩn bị ảnh/xóa; cancel Event và kết quả/tiến độ qua signal về GUI. Không chạm widget hoặc tạo QPixmap trong run().
 - `assets/sample-cat/`: manifest, 36 frame RGBA và preview tạo bằng code; nguồn và quyền sử dụng trong SOURCE.md. Tạo lại bằng tools/generate_sample_pet.py.
-- `settings.py`: JSON nguyên tử, cấu hình M1 và selected_pet_id; cài đặt cũ không có ID vẫn dùng mẫu.
+- `settings.py`: JSON nguyên tử, cấu hình M1/M2 và automatic; tương thích settings cũ. Không lưu pause/hidden/suspended.
+- `diagnostics.py`: log xoay vòng code/type-only, 256 KiB + 2 bản cũ; không lưu exception message/path/traceback, lỗi thư mục log không làm app sập.
 - `main.py`: khởi tạo QApplication, đường dẫn cấu hình, chọn thư mục qua `--pet-dir` và smoke test không ghi đè cấu hình thật.
 
-Dùng thời gian monotonic và giới hạn dt để tránh nhảy xa sau khi máy ngủ. Quyết định hành vi chạy local. Cửa sổ đi trên trục ngang tại độ cao hiện tại; người dùng kéo để đổi độ cao. Các màn hình được xử lý theo availableGeometry của màn hình chứa tâm cửa sổ.
+Dùng SessionClock trên monotonic thay vì wall elapsed trực tiếp vào paint. Quyết định hành vi chạy local. Cửa sổ đi trên trục ngang tại độ cao hiện tại; người dùng kéo để đổi độ cao. Chọn work area thực theo giao/độ gần, không dùng bounding rectangle ảo có thể gồm khoảng trống giữa màn hình.
 
 Window khởi tạo player theo thứ tự: `--pet-dir` → ID thư viện đã lưu → mẫu. CLI không thay ID đã lưu; lựa chọn qua UI được lưu rõ ràng. Gói đã lưu mất/hỏng chuyển về mẫu; CLI không hợp lệ giữ fallback code của M1. Ảnh chỉ đọc khi load, không đọc trong paintEvent. Icon dùng preview đã cache, không khởi động timeline. Đóng app giải phóng cache.
 
@@ -33,4 +37,18 @@ Resize giữ anchor toàn cục chính xác qua nhiều lần bằng cách lưu 
 
 Native window mask được tính từ renderer để bỏ vùng chuột ngoài nhân vật; cần đánh giá độ mượt và chi phí trên Windows thật. Chưa có single-instance guard hoặc tự khởi động cùng Windows.
 
-Đường dẫn local: settings theo AppConfigLocation; thư viện theo AppLocalDataLocation/library với pets/, .staging/ và .library.lock. Không có database hoặc kết nối dịch vụ. Bằng chứng M1 và M2 được ghi riêng trong docs/m1-validation.md và docs/m2-validation.md; trải nghiệm Windows và đo tài nguyên dài hạn chưa được agent tự nghiệm thu.
+M3 nhóm lại cài đặt đã có, không tạo UI chức năng trùng. Animation timer dừng khi pause/hidden/system-suspended; watchdog khay 5 s chỉ bật khi ẩn. Không cho ẩn nếu không có khay; nếu mất khay thì hiện lại, giữ pause. Mở app mới không khôi phục cờ tạm. Menu, worker M2 và kéo thủ công tiếp tục hoạt động khi pause. Đổi luôn nổi lúc đang ẩn không tự hiện widget.
+
+Theo dõi QScreen topology/geometry/availableGeometry/logicalDPI và QWindow.screenChanged; timer single-shot gộp thay đổi rồi reconcile. Không dùng DPR để nhân tọa độ. Mask/render cache vẫn theo canvas logical; mức sắc nét và mixed-DPI phải thử trên máy thật. Nếu work area nhỏ hơn canvas, fit để vẫn thao tác được.
+
+Native Windows đăng ký WTS cho HWND khi hiện, hủy đăng ký khi đổi HWND/đóng. WM_POWERBROADCAST và WM_WTSSESSION_CHANGE giữ riêng cờ sleep và lock: wake không tự bỏ khóa; unlock không bỏ pause người dùng. Không dùng việc app mất focus như lock. Nếu native notification không khả dụng, long-gap guard vẫn tránh bù thời gian sau gián đoạn event loop; khả năng lock/resume và focus native chưa được nghiệm thu.
+
+Sau khi đo baseline, M3.4 thêm render/mask cache một ảnh và key generation/state/frame/size/hướng. Tick chỉ yêu cầu update khi hình thay đổi; di chuyển vẫn theo behavior, paint không đọc đĩa. Thay bộ/đổi hướng/resize tự làm mất hiệu lực cache. Kết quả đo không chứng minh CPU luôn giảm theo tỷ lệ, nhưng số lần render dư và timer khi không cần đã được loại bỏ. Log và dữ liệu đo nằm ngoài thư viện petpack.
+
+Đường dẫn local: settings theo AppConfigLocation; thư viện theo AppLocalDataLocation/library với pets/, .staging/ và .library.lock; logs/ cùng data root. Không có database hoặc kết nối dịch vụ. Bằng chứng ghi riêng trong docs/m*-validation.md. Chủ dự án đã chấp nhận M3.5 để sang M4; M3.3 và các trường hợp chưa thử vẫn giữ giới hạn lịch sử.
+
+M4 đóng gói onedir CPython 3.11/PySide6 local, launcher C# GUI gọi pythonw isolated (-I, ._pth), đường dẫn app/plugin theo thư mục exe. Build không dùng mạng. Bộ chạy Windows x64 đi kèm runtime, mẫu, icon, license và checksum; yêu cầu .NET Framework 4.x của Windows cho launcher. Giữ identity Itachi/DesktopPet; ProfilePaths mặc định dùng đúng Qt AppData cũ, --profile-dir chỉ chọn profile riêng rõ ràng.
+
+H1/0.4.1: frame cache và native mask được chuẩn bị trước khi yêu cầu repaint toàn rect; paintEvent chỉ vẽ pixmap đã chuẩn bị. Không đổi native mask trong lượt paint vì clip region đã được Qt tính từ mask cũ. Mask vẫn ảnh hưởng cả hình hiển thị và vùng nhận chuột, khác với alpha của PNG. Giữ tối ưu cache và các chức năng M3; kiểm tra Windows native bằng tools/check_native_render.py và checklist trong docs/render-regression-0.4.1.md. M5 tạm dừng đến khi chủ dự án thử xong.
+
+backup.py chỉ xuất settings theo schema và petpack được quản lý dưới khóa thư viện; không lấy file tùy ý/log/khóa API. Restore xác minh schema/hash/giới hạn/PNG qua importer M2, staging rồi rename nguyên tử vào profile chưa tồn tại. Không có phục hồi ghi đè profile đang dùng. Backup là thao tác CLI riêng sau khi thoát app; không làm việc nặng trên event loop desktop đang chạy. portable_check và validate_portable chỉ dùng dữ liệu tạm. M4.2 startup/single-instance giữ SKIPPED; không tạo đăng ký Windows. Chi tiết và giới hạn nghiệm thu trong docs/m4-validation.md.

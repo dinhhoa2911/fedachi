@@ -4,6 +4,15 @@
 
 ## Chạy trên Windows
 
+Bản portable mới nhất 0.4.1 (sửa vùng vẽ/mask): giải nén `dist/FetiDachi-0.4.1-windows-x64.zip`, giữ cả
+thư mục và mở `FetiDachi.exe`. Không cần cài Python; dùng lại AppData,
+thư viện và settings cũ. Không tự bật khởi động cùng Windows.
+Xem [cách chạy, backup/restore, build và checklist M4](docs/m4-validation.md).
+Xem [bằng chứng sửa hiển thị và checklist 0.4.1](docs/render-regression-0.4.1.md).
+M5 tạm dừng đến khi chủ dự án thử xong bản sửa.
+
+Các lệnh dưới đây dành cho chạy từ mã nguồn.
+
 Cần Python 3.11 trở lên. Trong PowerShell tại thư mục dự án:
 
 ```powershell
@@ -27,7 +36,17 @@ $env:PYTHONPATH = 'src'
 .\.venv\Scripts\python.exe -m pet_app.main
 ```
 
-Giữ chuột trái để kéo mèo. Chuột phải vào mèo hoặc biểu tượng khay để chọn đứng/đi/ngủ, bật/tắt tự chuyển hành động, luôn nổi, đổi kích thước hoặc thoát. Khi tự đổi hành động bật, lựa chọn thủ công sẽ tồn tại 4–9 giây. Vị trí, kích thước và chế độ luôn nổi được lưu khi thoát trong thư mục AppConfigLocation của Qt (Windows thường nằm dưới AppData/Local/Itachi/DesktopPet).
+Giữ chuột trái để kéo mèo. Chuột phải vào mèo hoặc khay để chọn đứng/đi/ngủ, thư viện và các điều khiển tạm thời. Trong **Cài đặt** có tự đổi hành động, luôn nổi và kích thước. Tự đổi hành động bật thì lựa chọn thủ công tồn tại 4–9 giây. Vị trí/kích thước/luôn nổi/chế độ tự động và ID thư viện được lưu trong AppConfigLocation (Windows thường dưới AppData/Local/Itachi/DesktopPet).
+
+## Điều khiển hằng ngày — M3
+
+- **Tạm dừng**: chọn để dừng di chuyển, tự đổi hành động và timeline; chọn lại để tiếp tục. Vẫn mở menu và kéo thủ công được. Tiếp tục không cộng dồn thời gian đã chờ.
+- **Ẩn thú cưng / Hiện thú cưng**: dùng từ menu khay, hoặc nhấp đúp biểu tượng khay để hiện. Khi ẩn, timer animation dừng; hiện lại giữ trạng thái pause trước đó. Không cho ẩn nếu không có khay, và tự hiện lại nếu phát hiện khay mất.
+- **Đưa thú cưng về màn hình chính**: giữ chức năng cũ và hiện lại nếu đang ẩn. Mở app lại luôn hiện và không pause; hai trạng thái tạm không được lưu vào settings.
+- Theo dõi thêm/rút màn hình, work area và DPI bằng Qt logical geometry; không nhân DPR vào tọa độ hai lần. Có thể thu nhỏ nếu vùng làm việc nhỏ hơn canvas. Chưa xác nhận mixed-DPI trên phần cứng thật.
+- Khi nhận thông điệp sleep/lock Windows, app đóng băng đồng hồ phiên; wake/unlock đặt lại mốc, vẫn giữ pause/ẩn của bạn. Hook native, focus và click-through cần kiểm tra Windows theo [checklist M3](docs/m3-validation.md).
+
+Log lỗi ở `AppLocalDataLocation/logs/errors.log`, xoay tối đa 256 KiB mỗi file với 2 bản cũ. File chỉ ghi mã sự kiện và loại lỗi, không lưu tên/ảnh/đường dẫn cá nhân, nội dung exception, token hoặc traceback. Lỗi chi tiết của thao tác thư viện vẫn hiển thị tại cửa sổ đang dùng. Log không ghi được cũng không làm app dừng.
 
 ## Phạm vi hiện có
 
@@ -38,7 +57,7 @@ Giữ chuột trái để kéo mèo. Chuột phải vào mèo hoặc biểu tư�
 - Mask theo hình vẽ cho phần ngoài nhân vật nhấp xuyên.
 - Nhập ZIP `.petpack` có kiểm tra dữ liệu/đường dẫn, thư viện local có preview, kích hoạt và lưu lựa chọn, xóa có xác nhận.
 
-Nhân vật mẫu dùng để kiểm chứng kỹ thuật, chưa phải chất lượng hình ảnh cuối cùng. Chưa có bản `.exe` độc lập hoặc công cụ chuẩn hóa frame. Backend dịch vụ, tài khoản, thanh toán, cửa hàng và website không thuộc định hướng cá nhân; AI là tùy chọn về sau và không được gọi mặc định.
+Nhân vật mẫu dùng để kiểm chứng kỹ thuật, chưa phải chất lượng hình ảnh cuối cùng. Đã có bản portable `.exe` 0.4.1; công cụ chuẩn hóa frame M5 chưa triển khai. Backend dịch vụ, tài khoản, thanh toán, cửa hàng và website không thuộc định hướng cá nhân; AI là tùy chọn về sau và không được gọi mặc định.
 
 ## Thư viện cá nhân — M2
 
@@ -62,7 +81,7 @@ Mặc định app khôi phục lựa chọn thư viện, hoặc dùng PNG mẫu 
 .\run.ps1 --pet-dir 'D:\Pets\Mochi'
 ```
 
-Thư mục phải chứa manifest và PNG theo [định dạng v1](docs/petpack-format.md). Nếu thư mục CLI lỗi, app báo trong terminal và dùng renderer code như M1. `--pet-dir` áp dụng cho phiên hiện tại, không tự nhập gói hoặc ghi đè ID thư viện đã lưu. Nếu bạn chủ động chọn Sử dụng trong thư viện thì đó là lựa chọn mới được lưu.
+Thư mục phải chứa manifest và PNG theo [định dạng v1](docs/petpack-format.md). Nếu thư mục CLI lỗi, app ghi mã `pet_load_failed` vào log và dùng renderer code như M1. `--pet-dir` áp dụng cho phiên hiện tại, không tự nhập gói hoặc ghi đè ID thư viện đã lưu. Nếu bạn chủ động chọn Sử dụng trong thư viện thì đó là lựa chọn mới được lưu.
 
 Tạo lại PNG mẫu bằng thư viện chuẩn Python:
 
@@ -90,6 +109,6 @@ $env:PYTHONPATH = 'src'
 
 Checklist thủ công: kéo qua các màn hình/DPI; thử sát bốn biên; nhấp phần trong suốt vào ứng dụng phía sau; gõ trong editor khi mèo đi; đổi luôn nổi; chọn ba trạng thái; khởi động lại kiểm tra cài đặt; thay đổi màn hình; thoát từ khay.
 
-Kiểm tra tự động M1 và M2, kết quả cuối, test bị skip và giới hạn được ghi trong [m2-validation.md](docs/m2-validation.md). Test Qt offscreen không thay thế kiểm tra trực quan độ mượt, focus, CPU/RAM dài hạn hoặc nhiều màn hình/DPI. Chưa có kết quả chạy CI từ GitHub.
+Kết quả mới nhất M1–M3: 90 test, 89 pass, 1 skip symlink; 3 smoke và compileall pass. M3.1/M3.2/M3.4 xong phần code và bằng chứng; M3.3/M3.5 chờ kiểm tra Windows trực tiếp và một buổi dùng thử. Số liệu CPU/RAM được đo với mẫu và offscreen, không phải nghiệm thu hiệu năng pet cá nhân. Xem [m3-validation.md](docs/m3-validation.md); bằng chứng M1/M2 được giữ riêng, chưa có kết quả chạy CI từ GitHub.
 
 Tham khảo API cửa sổ: [Qt QWidget](https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/QWidget.html).

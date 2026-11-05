@@ -1,0 +1,25 @@
+FetiDachi / Itachi Desktop Pet - portable Windows x64
+
+Giai nen va GIU NGUYEN ca thu muc, sau do mo FetiDachi.exe.
+Khong chi copy rieng file .exe. Hai thu muc app/ va runtime/ la bat buoc.
+Khong can cai Python, .venv hoac PySide6 tren may dich.
+Yeu cau Windows x64 va .NET Framework 4.x cua Windows.
+
+Du lieu mac dinh van o AppData theo Itachi/DesktopPet nhu ban chay source.
+Thay/di chuyen thu muc chuong trinh khong doi thu vien va settings da co.
+Ban portable KHONG ghi thu vien vao trong thu muc chuong trinh.
+Khong tu bat startup, khong tao shortcut khoi dong cung Windows.
+
+Sao luu (nen dong app truoc):
+  FetiDachi.exe --backup-to "D:\Backups\profile.fetibak"
+Chon ten file moi; khong ghi de ban sao luu da co.
+
+Khoi phuc vao profile MOI, KHONG ghi de profile dang dung:
+  FetiDachi.exe --restore-from "D:\Backups\profile.fetibak" --profile-dir "D:\FetiDachi-Recovered"
+Sau do chay profile do:
+  FetiDachi.exe --profile-dir "D:\FetiDachi-Recovered"
+Backup chi gom settings duoc ho tro va goi pet hop le, khong gom .env/API key/log/staging.
+
+Rollback: dong app, mo lai ca thu muc ban chuong trinh cu. Giu nguyen AppData.
+Chua co co che ghi de/di chuyen profile ngam; neu can phuc hoi, dung profile moi.
+Xem build-info.json de biet phien ban va SHA256SUMS.txt de doi chieu file.

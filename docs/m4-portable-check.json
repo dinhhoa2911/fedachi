@@ -1,0 +1,41 @@
+{
+  "version": "0.4.0",
+  "ok": true,
+  "tests": {
+    "self_check": {
+      "version": "0.4.0",
+      "ok": true,
+      "checks": [
+        "import_and_decode_png",
+        "activate_and_save",
+        "restart_restores_id_and_settings",
+        "cli_override_preserves_saved_choice",
+        "delete_active_switches_sample_and_cleans",
+        "no_external_python_source_or_qt_plugin_paths"
+      ],
+      "bundled": true,
+      "identity": {
+        "organization": "Itachi",
+        "application": "DesktopPet"
+      },
+      "runtime_isolated": true,
+      "runtime_paths_owned": true,
+      "dependencies_owned": true,
+      "plugin_paths_owned": true,
+      "native_dlls_owned": {
+        "python311.dll": true,
+        "Qt6Core.dll": true,
+        "Qt6Gui.dll": true,
+        "Qt6Widgets.dll": true
+      }
+    },
+    "backup_restore_choice_settings_assets": true,
+    "existing_profile_not_overwritten": true,
+    "replace_program_folder_same_profile": true,
+    "native_windows_platform_smoke": true,
+    "host_python_path_disabled": true,
+    "unrelated_cwd_spaces_unicode": true,
+    "startup_modified": false
+  },
+  "physical_clean_machine_test": "not_available"
+}
