@@ -1,0 +1,15 @@
+{
+  "contract": "local companion 1",
+  "actions": [
+    "wheel_run"
+  ],
+  "duration_seconds": {
+    "wheel_run": 6.0
+  },
+  "png_files": 41,
+  "rgba_bytes": 5313600,
+  "decode_ok": true,
+  "completion_state": "idle",
+  "desktop_integrated": false,
+  "personal_profile_used": false
+}

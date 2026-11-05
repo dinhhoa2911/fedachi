@@ -29,6 +29,7 @@ class PetWindow(QWidget):
         self.behavior = Behavior()
         self.behavior.automatic = settings.automatic
         self.player = AnimationPlayer()
+        self.companion = None
         self.active_pet_id = None
         if pet_directory is not None:
             self.player.load(pet_directory)  # Session-only override; preserve saved library ID.
@@ -60,6 +61,8 @@ class PetWindow(QWidget):
         self.menu = QMenu()
         for label, state in (("Đứng", State.IDLE), ("Đi", State.WALK), ("Ngủ", State.SLEEP)):
             self.menu.addAction(label, lambda checked=False, s=state: self.set_state(s))
+        self.hamster_menu = self.menu.addMenu("Hành động hamster")
+        self.hamster_menu.menuAction().setVisible(False)
         self.pause_action = self.menu.addAction("Tạm dừng")
         self.pause_action.setCheckable(True)
         self.pause_action.toggled.connect(self.set_paused)
@@ -108,20 +111,98 @@ class PetWindow(QWidget):
         self._refresh_frame()
 
     def set_state(self, state):
+        if self.companion:
+            self.companion.controller.set_dragging(state == State.DRAG)
+            self.companion.controller.cancel()
         self.behavior.set_state(state)
+        self._sync_companion_menu()
         self._refresh_frame()
+
+    def _clear_companion(self):
+        if self.companion:
+            self.companion.clear()
+            self.companion = None
+        self.hamster_menu.clear()
+        self.hamster_menu.menuAction().setVisible(False)
+
+    def _sync_companion_menu(self):
+        busy = self.library_dialog is not None and self.library_dialog.busy
+        self.hamster_menu.menuAction().setEnabled(
+            self.clock.running and self.drag_offset is None and not busy and not self._closing)
+
+    def load_companion(self, directory):
+        if self._closing:
+            return False
+        panel = self.show_library()
+        from pet_app.desktop.companion import prepare_companion, CompanionPlayback
+        def ready(result):
+            if self._closing:
+                return
+            model, prepared = result
+            playback = CompanionPlayback(model, prepared)
+            old_anchor = self.player.geometry(self.width())
+            anchor = self.x()+old_anchor.anchor_x, self.y()+old_anchor.anchor_y
+            try:
+                self.player.adopt(prepared["base"])
+            except Exception:
+                playback.clear()
+                raise
+            self._clear_companion()
+            self.companion = playback
+            new_anchor = self.player.geometry(self.width())
+            self.move(round(anchor[0]-new_anchor.anchor_x), round(anchor[1]-new_anchor.anchor_y))
+            self.keep_on_screen()
+            self._resize_anchor = self._resize_position = None
+            self.active_pet_id = None  # Session-only; preserve saved library choice.
+            panel.active_id = None
+            self.behavior.set_state(State.DRAG if self.drag_offset is not None else State.IDLE)
+            playback.controller.set_dragging(self.drag_offset is not None)
+            labels = {"wheel_run": "Wheel Run", "drink_break": "Drink Break",
+                      "nap_time": "Nap Time", "pancake_pose": "Pancake Pose",
+                      "tiny_kiss": "Tiny Kiss", "desk_supervisor": "Desk Supervisor"}
+            for name in playback.players:
+                self.hamster_menu.addAction(labels[name], lambda checked=False, n=name: self.play_companion_action(n))
+            self.hamster_menu.menuAction().setVisible(bool(playback.players))
+            self.tray.setIcon(self.pet_icon())
+            panel.status.setText("Đã nạp companion local cho phiên này; chọn Hành động hamster từ menu.")
+            panel.hide()
+            self._sync_updates()
+            self._refresh_frame(force=True)
+        return panel.run_job(lambda cancel, progress: prepare_companion(directory, cancel, progress),
+                             ready, "Đang nạp companion local…")
+
+    def play_companion_action(self, name):
+        if (not self.companion or self._closing or
+                self.library_dialog is not None and self.library_dialog.busy):
+            return False
+        controller = self.companion.controller
+        previous = controller.active
+        if not controller.request(name):
+            return False
+        if previous != controller.active:
+            self.behavior.set_state(State.IDLE)
+            player = self.companion.players[name]
+            player.timeline.state = None
+            player.timeline.select("idle", 0.)
+        self._refresh_frame()
+        return True
+
+    def _render_source(self):
+        if self.companion and self.companion.controller.active:
+            controller = self.companion.controller
+            return self.companion.players[controller.active], "idle", controller.elapsed, controller.active
+        return self.player, self.behavior.state, self.clock.elapsed, None
 
     def _refresh_frame(self, force=False):
         """Prepare pixels/mask BEFORE Qt computes the next paint's clip region."""
-        key = self.player.frame_key(self.behavior.state, self.clock.elapsed,
-                                    self.behavior.direction, self.width())
+        player, state, elapsed, action = self._render_source()
+        key = (action, player.frame_key(state, elapsed, self.behavior.direction, self.width()))
         changed = key != self._rendered_key
         if changed:
             image = QPixmap(self.size())
             image.fill(Qt.GlobalColor.transparent)
             painter = QPainter(image)
-            self.player.paint(painter, self.width(), self.behavior.state,
-                              self.clock.elapsed, self.behavior.direction)
+            player.paint(painter, self.width(), state, elapsed, self.behavior.direction)
             painter.end()
             # Publish before setMask, which can cause native expose events.
             self._rendered_key, self._rendered_image = key, image
@@ -145,6 +226,12 @@ class PetWindow(QWidget):
 
     def _sync_updates(self):
         self.last_tick = self.clock.last
+        if self.companion:
+            controller = self.companion.controller
+            for reason, enabled in (("pause", self.clock.paused), ("hidden", self.clock.hidden),
+                                    ("sleep", self._power_suspended), ("lock", self._session_locked)):
+                controller.suspend(reason, enabled)
+        self._sync_companion_menu()
         if self.clock.running:
             self.timer.start(33)
         else:
@@ -238,6 +325,7 @@ class PetWindow(QWidget):
             old = self.player.geometry(self.width())
             anchor = self.x() + old.anchor_x, self.y() + old.anchor_y
             self.player.adopt(prepared)
+            self._clear_companion()
             new = self.player.geometry(self.width())
             self.move(round(anchor[0] - new.anchor_x), round(anchor[1] - new.anchor_y))
             self.keep_on_screen()
@@ -262,6 +350,7 @@ class PetWindow(QWidget):
 
     def _library_busy_changed(self, busy):
         self.import_action.setEnabled(not busy)
+        self._sync_companion_menu()
         if not busy and self._closing:
             self._pending_delete = None
             QTimer.singleShot(0, self.close)
@@ -469,8 +558,15 @@ class PetWindow(QWidget):
         self.last_tick = now
         if not self.clock.running:
             return
-        self.behavior.tick(dt)
-        if self.behavior.state == State.WALK and self.drag_offset is None:
+        playing = self.companion is not None and self.companion.controller.active is not None
+        if playing:
+            self.companion.controller.advance(dt)
+            if self.companion.controller.active is None:
+                self.behavior.set_state(State.IDLE)
+                self.player.timeline.state = None
+        else:
+            self.behavior.tick(dt)
+        if not playing and self.behavior.state == State.WALK and self.drag_offset is None:
             self.walk_remainder += 45 * dt * self.behavior.direction
             step = int(self.walk_remainder)
             self.walk_remainder -= step
@@ -528,6 +624,7 @@ class PetWindow(QWidget):
         self.tray.hide()
         if self.library_dialog:
             self.library_dialog.hide()
+        self._clear_companion()
         self.player.clear()
         self._rendered_key = self._rendered_image = None
         QApplication.instance().quit()

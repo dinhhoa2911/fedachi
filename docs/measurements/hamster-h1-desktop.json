@@ -1,0 +1,32 @@
+{
+  "stage": "H1.4",
+  "branch": "hamster-companion",
+  "source_parent_commit": "ce22da51e2341eabd4dc94cf61a9532411b86df6",
+  "source_sha256": {
+    "src/pet_app/desktop/window.py": "bccd74a0f413621b4c25a4c0a9cf0cfb3adef12cb97dda84e346e2ace5653ac5",
+    "src/pet_app/desktop/companion.py": "13aa6662c38608c4435d07f669b0d474a19dcbabbc802801b4cf38d2e6541c45",
+    "src/pet_app/main.py": "2955f607173975886d9fd17233b0e94b6b3815c49a990147e540dc408c7f5f2b",
+    "tests/test_companion_qt.py": "506689156991f4be899796a88c624587cf7673375c770c43054fb86787611cab"
+  },
+  "fixture_prepared_png_images": 41,
+  "suite": {
+    "total": 123,
+    "passed": 120,
+    "skipped": 3
+  },
+  "native_companion": {
+    "tests_passed": 10,
+    "first_paints": 81,
+    "incomplete_first_paints": 0,
+    "mask_changes_inside_paint": 0,
+    "os_hit_points_passed": 144
+  },
+  "native_legacy": {
+    "tests_passed": 1,
+    "first_paints": 153,
+    "os_hit_points_passed": 1296
+  },
+  "profile_scope": "temporary_or_explicit_preview_only",
+  "portable_built": false,
+  "h2_started": false
+}

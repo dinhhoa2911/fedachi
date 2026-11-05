@@ -112,3 +112,11 @@ Các phép đo native chứng minh hồi quy vùng vẽ được bắt và vư�
 trường kiểm tra, **chưa phải xác nhận trực quan hết mọi lỗ/ghosting**.
 Chưa có máy Windows sạch, mixed-DPI và buổi thử dài hạn. Chờ chủ dự án
 xác nhận checklist; H1 chưa đánh dấu nghiệm thu hoàn tất, M5 chưa tiếp tục.
+
+## Xác nhận bổ sung — 2026-11-05
+
+Chủ dự án xác nhận: “lỗi thủng hình đã được fix”. FIX-01 (tên hiện tại của
+mục sửa vùng vẽ từng gọi H1) được ghi DONE trong TASKS.md, gỡ điều kiện chờ
+FIX-01 của H1.4 hamster. Các mô tả chờ xác nhận phía trên là lịch sử trước
+xác nhận này. Không suy ra máy sạch, mixed-DPI, sleep/lock hoặc dùng dài hạn
+đều PASS; các ca đó giữ nguyên trạng thái chưa xác minh.

@@ -3,6 +3,9 @@
 Ứng dụng dùng cá nhân trên Windows, offline sau khi có tài nguyên. Chỉ sử dụng filesystem local và JSON; không cần database, dịch vụ backend, tài khoản, thanh toán, cửa hàng hoặc website. Giữ các chức năng M1. M2 bổ sung archive/importer/thư viện và giao diện tối thiểu; công cụ AI/local chuẩn bị tài nguyên là tùy chọn ở các mốc sau, không tự gọi API trả phí.
 
 - `domain/behavior.py`: máy trạng thái, thời gian chờ và hướng đi; không import Qt.
+- `domain/hamster_actions.py`: danh mục sáu action và vòng đời manual theo delta hoạt động, ưu tiên/suspension/drag, không scheduler hoặc Qt. Trong H1.4, action active tạm nắm quyền, Behavior nền không tick/di chuyển cho đến khi về idle hoặc hủy.
+- `packages/companion.py`: đọc companion local khai báo species rõ và tham chiếu thư mục base/clip v1, kiểm tra tổng budget/canvas/anchor/loop. Không thay schema/importer v1 hoặc tự phát hiện từ ID; xem docs/hamster-action-contract.md.
+- `desktop/companion.py`: worker chuẩn bị QImage từ các manifest đã kiểm tra budget chung; GUI tạo sẵn AnimationPlayer cho từng clip. Window chọn nguồn render theo action, preload một lần, không đọc đĩa mỗi frame. Menu chỉ có capability đã nạp; đổi pet v1/thoát giải phóng clip. CLI `--companion-dir` là override phiên riêng, không lưu path/capability vào settings; `--pet-dir` vẫn giữ nguyên nghĩa và loại trừ cờ companion.
 - `domain/runtime.py`: SessionClock tích lũy elapsed đang chạy, cờ pause/hidden/suspended chỉ trong phiên; bỏ gap >2 s, cap dt0,1 s, không bù thời gian khi tiếp tục.
 - `domain/screens.py`: chọn/clamp/fit work area có giao lớn nhất hoặc gần nhất, hỗ trợ tọa độ âm/gap; chỉ dùng logical coordinates, không import Qt.
 - `domain/system_events.py`: ánh xạ mã power/session Windows sang sleep/wake/lock/unlock, không gọi API nền tảng.

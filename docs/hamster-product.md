@@ -21,7 +21,8 @@ chibi hiện có được giữ nguyên, chưa xem là bộ sáu hoạt ảnh đ
 Đạo cụ có thể nằm trong frame ở bản đầu, cùng canvas và anchor. Wheel Run
 không dùng vận tốc di chuyển ngang của walk. Không yêu cầu hệ thống đạo cụ
 riêng. Chỉ hiện hành động được gói hỗ trợ; gói khác vẫn dùng hành vi cũ.
-Thiếu hoạt ảnh phải fallback an toàn, không đổi dữ liệu gói hoặc gây crash.
+Thiếu hoạt ảnh cơ bản giữ fallback nền; thiếu action hamster thì từ chối rõ,
+không báo đã phát action bằng idle hoặc thay dữ liệu gói.
 
 ## Keyboard Buddy
 
@@ -51,14 +52,19 @@ Chỉ tách `hamster_behavior`, `hamster/actions`, `hamster/keyboard_buddy`,
 
 Kiểm kê hiện tại: validator v1 chỉ cho idle/walk/sleep/drag; Behavior dùng
 enum cùng bốn trạng thái. `Manifest.animation_for` có fallback idle nhưng
-điều đó không đồng nghĩa importer đã nhận tên hành động mở rộng. H1 phải
-chốt hợp đồng trước khi thêm hành động; chưa đổi format_version trong bước
-lập kế hoạch. Bảo toàn các gói Itachi/chibi và nhân vật khác.
+điều đó không đồng nghĩa importer nhận tên mở rộng. H1 đã chọn cấu hình local
+`companion.json` gọi rõ, trỏ tới base và clip v1 riêng; không đổi manifest v1
+hoặc ZIP importer. Species phải khai báo hamster, không suy từ tên/ID.
+[Hợp đồng](hamster-action-contract.md) là nguồn chi tiết; H1.4 đã tích hợp
+companion local qua `--companion-dir` sau xác nhận FIX-01. Window chỉ hiện
+menu action đã nạp; Wheel Run fixture phát tại chỗ rồi về idle. Nạp là
+override theo phiên, chưa có ZIP/import/backup companion hoặc bộ hình H2.
 
 Không bật startup, gọi API trả phí, xây backend, tài khoản hoặc website.
 Không thay settings/thư viện thật khi kiểm thử. Nền M4 và bản vá hiển thị
 vẫn còn các mục chờ nghiệm thu Windows; nhánh mới không tự đánh dấu chúng
-PASS. Roadmap và cổng triển khai ở [HAMSTER_TASKS](../tasks/HAMSTER_TASKS.md).
+PASS. Roadmap và cổng triển khai ở [TASKS.md](../TASKS.md); file
+[HAMSTER_TASKS](../tasks/HAMSTER_TASKS.md) chỉ là mục lục.
 
 ## Nghiệm thu cuối nhánh
 

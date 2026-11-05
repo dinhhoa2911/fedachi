@@ -1,0 +1,64 @@
+{
+  "reference_package_sha256": "6626254e274d6d659a6489c8102ed747beebe817b059709e7e95ad1fe5774ebc",
+  "reference_png_sha256": "e56d26deea75bef420830001cdd2976890cb4581ba1f0b3645936861a7ad4640",
+  "reference_original_photo_available": false,
+  "reference_substituted": false,
+  "source_png_unchanged": true,
+  "canvas": [
+    256,
+    256
+  ],
+  "anchor": [
+    128,
+    224
+  ],
+  "safe_margin": 12,
+  "planned_frames": 148,
+  "max_png_with_previews": 155,
+  "planned_rgba_bytes": 40632320,
+  "actions": {
+    "wheel_run": {
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "drink_break": {
+      "frames": 24,
+      "fps": 12,
+      "loop": false
+    },
+    "nap_time": {
+      "frames": 16,
+      "fps": 8,
+      "loop": true
+    },
+    "pancake_pose": {
+      "frames": 16,
+      "fps": 8,
+      "loop": true
+    },
+    "tiny_kiss": {
+      "frames": 12,
+      "fps": 12,
+      "loop": false
+    },
+    "desk_supervisor": {
+      "frames": 16,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "ai_api_called": false,
+  "animation_frames_created": 0,
+  "approval": "pending",
+  "validation": {
+    "xml_svg_files": 7,
+    "html_parsed": true,
+    "budget_and_catalog": true,
+    "reference_unchanged": true,
+    "h1_runtime_source_unchanged": true,
+    "png_visually_reviewed": true,
+    "interactive_browser_tested": false
+  },
+  "review_png_sha256": "630b52837d3a33de8274fc6331a1e91f029739cbf36383eb243aa69ce8443ab7"
+}

@@ -1,114 +1,175 @@
-# Itachi Desktop Pet
+# Itachi Desktop Pet — Hamster Companion
 
-Ứng dụng thú cưng desktop bằng Python + PySide6 để sử dụng cá nhân trên Windows. Thú cưng và thư viện chạy offline sau khi cài dependency; không cần tài khoản hoặc server.
+Ứng dụng desktop bằng Python + PySide6 để sử dụng cá nhân trên Windows. Nhánh hamster-companion mở rộng nền M4 với hành vi hamster và Keyboard Buddy. Thư viện và thú cưng chạy offline; không cần tài khoản hoặc server.
 
-## Chạy trên Windows
+## Trạng thái hiện tại
 
-Bản portable mới nhất 0.4.1 (sửa vùng vẽ/mask): giải nén `dist/FetiDachi-0.4.1-windows-x64.zip`, giữ cả
-thư mục và mở `FetiDachi.exe`. Không cần cài Python; dùng lại AppData,
-thư viện và settings cũ. Không tự bật khởi động cùng Windows.
-Xem [cách chạy, backup/restore, build và checklist M4](docs/m4-validation.md).
-Xem [bằng chứng sửa hiển thị và checklist 0.4.1](docs/render-regression-0.4.1.md).
-M5 tạm dừng đến khi chủ dự án thử xong bản sửa.
+- Nền desktop đã có bộ phát PNG, hành vi đứng/đi/ngủ/kéo, menu, khay, settings và thư viện .petpack.
+- Bản portable gần nhất: 0.4.1, sửa hồi quy vùng vẽ/mask. Chủ dự án đã xác nhận lỗi “thủng” hình được sửa; FIX-01 DONE.
+- Nền nhánh được ghi trong báo cáo là M4 0.4.1, commit 9deebab; kiểm tra Git thực tế trước khi dùng làm mốc so sánh.
+- H1 đã tích hợp companion local và menu theo khả năng, có fixture Wheel Run chạy rồi về idle; chủ dự án đã dùng thử và chấp nhận H1. H2.1 chuẩn bị ngoại hình/bố cục để duyệt, chưa tạo bộ sáu hoạt ảnh hoặc Keyboard Buddy.
+- TASKS.md là nguồn duy nhất về phạm vi và tiến độ. M5–M6 của roadmap chính tạm dừng.
+- Không tự bật startup; M4.2 giữ SKIPPED.
 
-Các lệnh dưới đây dành cho chạy từ mã nguồn.
+## Chạy bản portable hiện có
 
-Cần Python 3.11 trở lên. Trong PowerShell tại thư mục dự án:
+Giải nén toàn bộ dist/FetiDachi-0.4.1-windows-x64.zip, giữ cả thư mục rồi mở FetiDachi.exe. Không chạy từ trong ZIP và không chép riêng EXE. Không cần Python cài sẵn; app dùng lại AppData và thư viện cũ theo identity hiện có.
+
+Đây là bản nền 0.4.1, không tự có tính năng mới của nhánh hamster. Sau khi hoàn thành tính năng phải build bản mới để thử.
+
+Xem docs/m4-validation.md về build/backup/restore và docs/render-regression-0.4.1.md về lỗi vùng vẽ. Chỉ coi mục kiểm tra Windows sạch hoặc dùng thử dài hạn là đạt khi có kết quả thực.
+
+## Chạy từ mã nguồn trên Windows
+
+Cần Python 3.11 trở lên. Mở PowerShell trong thư mục gốc dự án:
 
 ```powershell
 .\run.ps1
 ```
 
-Lần đầu cần mạng để tải PySide6. Các lần sau chạy offline. Nếu PowerShell chặn script, dùng cách cài thủ công:
+Nếu script bị chặn, cài và chạy trực tiếp:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\desktop-pet.exe
-```
-
-`requirements.txt` cài app cùng các dependency trong `pyproject.toml`, gồm PySide6 và các thành phần Qt đi kèm. Cần Python 3.11 trở lên; không cần tải Pillow, FFmpeg, Redis hoặc dịch vụ AI. Test domain/metadata và công cụ tạo PNG dùng thư viện chuẩn; test tích hợp Qt dùng PySide6 đã cài.
-
-Nếu `.venv` đã có PySide6 và PowerShell chặn `run.ps1`, chạy trực tiếp từ mã nguồn, không cần thay đổi execution policy:
-
-```powershell
 $env:PYTHONPATH = 'src'
 .\.venv\Scripts\python.exe -m pet_app.main
 ```
 
-Giữ chuột trái để kéo mèo. Chuột phải vào mèo hoặc khay để chọn đứng/đi/ngủ, thư viện và các điều khiển tạm thời. Trong **Cài đặt** có tự đổi hành động, luôn nổi và kích thước. Tự đổi hành động bật thì lựa chọn thủ công tồn tại 4–9 giây. Vị trí/kích thước/luôn nổi/chế độ tự động và ID thư viện được lưu trong AppConfigLocation (Windows thường dưới AppData/Local/Itachi/DesktopPet).
+Nếu .venv đã có dependency, chỉ cần hai lệnh cuối. Dùng .venv trong chính repository, tránh nhầm môi trường ở thư mục cha. Lần đầu cần mạng để cài dependency; sử dụng pet đã có không cần mạng. Không mặc định cài Pillow, FFmpeg, model AI hoặc dịch vụ khác. Nếu nhánh cần dependency mới, ghi rõ vào cấu hình và hướng dẫn.
 
-## Điều khiển hằng ngày — M3
+Không chạy đồng thời bản nguồn và portable khi đối chiếu hiển thị hoặc thao tác dữ liệu.
 
-- **Tạm dừng**: chọn để dừng di chuyển, tự đổi hành động và timeline; chọn lại để tiếp tục. Vẫn mở menu và kéo thủ công được. Tiếp tục không cộng dồn thời gian đã chờ.
-- **Ẩn thú cưng / Hiện thú cưng**: dùng từ menu khay, hoặc nhấp đúp biểu tượng khay để hiện. Khi ẩn, timer animation dừng; hiện lại giữ trạng thái pause trước đó. Không cho ẩn nếu không có khay, và tự hiện lại nếu phát hiện khay mất.
-- **Đưa thú cưng về màn hình chính**: giữ chức năng cũ và hiện lại nếu đang ẩn. Mở app lại luôn hiện và không pause; hai trạng thái tạm không được lưu vào settings.
-- Theo dõi thêm/rút màn hình, work area và DPI bằng Qt logical geometry; không nhân DPR vào tọa độ hai lần. Có thể thu nhỏ nếu vùng làm việc nhỏ hơn canvas. Chưa xác nhận mixed-DPI trên phần cứng thật.
-- Khi nhận thông điệp sleep/lock Windows, app đóng băng đồng hồ phiên; wake/unlock đặt lại mốc, vẫn giữ pause/ẩn của bạn. Hook native, focus và click-through cần kiểm tra Windows theo [checklist M3](docs/m3-validation.md).
+## Điều khiển hiện có
 
-Log lỗi ở `AppLocalDataLocation/logs/errors.log`, xoay tối đa 256 KiB mỗi file với 2 bản cũ. File chỉ ghi mã sự kiện và loại lỗi, không lưu tên/ảnh/đường dẫn cá nhân, nội dung exception, token hoặc traceback. Lỗi chi tiết của thao tác thư viện vẫn hiển thị tại cửa sổ đang dùng. Log không ghi được cũng không làm app dừng.
+- Giữ chuột trái để kéo; chuột phải vào nhân vật hoặc khay để mở menu.
+- Chọn đứng/đi/ngủ. Khi tự động bật, lựa chọn thủ công tồn tại khoảng 4–9 giây theo nền hiện tại.
+- Cài đặt gồm kích thước, luôn nổi và tự đổi hành động.
+- Tạm dừng đóng băng di chuyển, chuyển trạng thái tự động và timeline; vẫn mở menu, kéo được.
+- Ẩn/hiện qua khay; nhấp đúp khay để hiện. Hiện lại giữ pause trước đó. Không cho ẩn khi không có khay.
+- Đưa thú cưng về màn hình chính giúp tìm lại cửa sổ.
+- Mở lại app luôn hiện và không pause; trạng thái ẩn/pause không được lưu.
+- Các trường hợp focus, click-through, sleep/lock, nhiều màn hình và mixed-DPI cần kiểm tra Windows thật theo tài liệu nghiệm thu.
 
-## Phạm vi hiện có
+## Thư viện cá nhân
 
-- Cửa sổ trong suốt, không viền; cấu hình tránh nhận focus.
-- Mèo mẫu phát từ 36 PNG trong suốt cho đứng/đi/ngủ; renderer code được giữ làm fallback khi bộ local không hợp lệ.
-- Bộ hành vi đứng/đi/ngủ/kéo tách khỏi Qt; đi ngang và quay đầu ở biên màn hình.
-- Menu, khay hệ thống, đổi kích thước, lưu JSON và khôi phục cửa sổ bị lạc màn hình.
-- Mask theo hình vẽ cho phần ngoài nhân vật nhấp xuyên.
-- Nhập ZIP `.petpack` có kiểm tra dữ liệu/đường dẫn, thư viện local có preview, kích hoạt và lưu lựa chọn, xóa có xác nhận.
+1. Chuột phải → Nhập .petpack… hoặc Thư viện thú cưng….
+2. Nhập samples/mochi-demo.petpack, chọn Sử dụng.
+3. Muốn xóa, chọn gói → Xóa… và xác nhận. Xóa gói đang dùng sẽ chuyển về mẫu trước. Mẫu đi kèm không được xóa.
 
-Nhân vật mẫu dùng để kiểm chứng kỹ thuật, chưa phải chất lượng hình ảnh cuối cùng. Đã có bản portable `.exe` 0.4.1; công cụ chuẩn hóa frame M5 chưa triển khai. Backend dịch vụ, tài khoản, thanh toán, cửa hàng và website không thuộc định hướng cá nhân; AI là tùy chọn về sau và không được gọi mặc định.
+Gói trùng ID không phân biệt hoa/thường, ZIP lỗi hoặc PNG hỏng bị từ chối. Nhập/giải mã chạy worker; đóng app sẽ hủy tác vụ và đợi dọn staging khi phù hợp. Gói đã commit thành công được giữ.
 
-## Thư viện cá nhân — M2
+Thư viện thường tại %LOCALAPPDATA%\Itachi\DesktopPet\library\; settings dùng AppConfigLocation theo identity hiện có. Không đổi identity khi thêm hamster. Các gói người/chibi vẫn phải dùng được.
 
-1. Chuột phải vào mèo hoặc khay → **Nhập .petpack…** hoặc **Thư viện thú cưng…**.
-2. Chọn [samples/mochi-demo.petpack](samples/mochi-demo.petpack) để thử. Nhập xong chọn **Sử dụng**; lựa chọn được lưu ngay và khôi phục ở lần mở sau.
-3. Chọn gói đã nhập → **Xóa…** và xác nhận. Nếu đang dùng, app chuyển về mẫu trước khi xóa. Không xóa được mẫu đi kèm.
+sample-cat.petpack giữ ID mẫu nên bị từ chối nhập do trùng ID. Xem samples/README.md, docs/petpack-format.md và docs/m2-validation.md.
 
-Hủy picker không đổi dữ liệu. Nhập trùng ID (không phân biệt hoa thường), ZIP lỗi hoặc PNG hỏng bị từ chối và giữ thư viện cũ. App xử lý giải nén/giải mã ở worker, chặn thao tác chồng nhau, có tiến độ và hủy. Đóng cửa sổ thư viện chỉ ẩn cửa sổ đó; chọn Thoát từ mèo/khay sẽ hủy tác vụ đang chạy và đợi dọn staging. Nếu commit đã hoàn tất, gói hợp lệ được giữ lại.
-
-Thư viện nằm ở `AppLocalDataLocation/library`, Windows thường là `%LOCALAPPDATA%\Itachi\DesktopPet\library`. Gói đã nhập ở `pets/pet-<uuid>/`; `.staging/` chứa dữ liệu tạm và được dọn dưới khóa ghi. Không cần database. Gói mất/hỏng được bỏ qua hoặc fallback về mẫu; nếu Windows khóa file lúc xóa, phần còn lại được cách ly để dọn sau, không đưa vào danh sách.
-
-[Gói sample-cat](samples/sample-cat.petpack) giữ ID mẫu nên bị từ chối do trùng ID; dùng `mochi-demo` cho lần thử nhập. Xem [samples/README.md](samples/README.md), [định dạng gói](docs/petpack-format.md) và [bằng chứng M2](docs/m2-validation.md).
-
-## Tiến độ M1
-
-M1 đã tích hợp bộ phát PNG với behavior và cửa sổ. Ảnh được nạp trước vào cache; đổi hướng lật quanh điểm neo; đổi kích thước giữ điểm neo với sai số tối đa nửa pixel do tọa độ cửa sổ nguyên, trừ trường hợp clamp sát biên. Thiếu walk/sleep/drag thì hiển thị idle. Theo dõi [TASKS.md](TASKS.md) và [bằng chứng M1](docs/m1-validation.md).
-
-Mặc định app khôi phục lựa chọn thư viện, hoặc dùng PNG mẫu nếu chưa chọn. Để ưu tiên một thư mục local lúc mở app:
+Ưu tiên thư mục tài nguyên cho một phiên chạy:
 
 ```powershell
-.\run.ps1 --pet-dir 'D:\Pets\Mochi'
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m pet_app.main --pet-dir 'D:\Pets\Itachi'
 ```
 
-Thư mục phải chứa manifest và PNG theo [định dạng v1](docs/petpack-format.md). Nếu thư mục CLI lỗi, app ghi mã `pet_load_failed` vào log và dùng renderer code như M1. `--pet-dir` áp dụng cho phiên hiện tại, không tự nhập gói hoặc ghi đè ID thư viện đã lưu. Nếu bạn chủ động chọn Sử dụng trong thư viện thì đó là lựa chọn mới được lưu.
+--pet-dir không tự nhập gói hay ghi đè ID đã lưu. Nếu chọn Sử dụng trong thư viện, lựa chọn chủ động đó được lưu. Thư mục lỗi dùng fallback theo nền hiện có.
 
-Tạo lại PNG mẫu bằng thư viện chuẩn Python:
+## Hamster Companion — Phạm vi dự kiến
+
+### Duyệt ngoại hình H2.1
+
+Mở [preview local](build/hamster-h2-review/index.html) hoặc
+[ảnh tổng quan](build/hamster-h2-review/itachi-review-r1.png).
+Nguồn tham chiếu là preview có sẵn trong `samples/itachi.petpack`; chưa tìm
+thấy ảnh gốc riêng. Các ô là sơ đồ đạo cụ với cùng ảnh đó, chưa phải sáu pose
+hoặc hoạt ảnh. [Đặc tả](docs/hamster-h2-design.md) và
+[bằng chứng H2.1](docs/hamster-h2-validation.md) ghi thông số, budget và phần
+cần chủ dự án duyệt. Tạm dừng trước H2.2–H2.5/H3/Keyboard Buddy.
+
+### Thử Wheel Run của H1 bằng mã nguồn
+
+Tại thư mục gốc `D:\DH\Itachi\desktop-pet`, thoát các bản app đang chạy rồi
+chạy PowerShell dưới đây. Fixture đã có từ H1.3 thì dùng lại; bộ tạo từ chối
+ghi đè thư mục cũ. Profile thử nằm riêng trong `build/`, không dùng AppData thật.
 
 ```powershell
-python tools/generate_sample_pet.py
+$env:PYTHONPATH = 'src'
+$env:QT_QPA_PLATFORM = 'windows'
+if (-not (Test-Path 'build\hamster-h1-fixture')) {
+    .\.venv\Scripts\python.exe tools/build_hamster_fixture.py --output build/hamster-h1-fixture
+}
+.\.venv\Scripts\python.exe -m pet_app.main --companion-dir build/hamster-h1-fixture --profile-dir build/hamster-h1-preview-profile
 ```
 
-Nguồn và quyền sử dụng: [SOURCE.md](src/pet_app/assets/sample-cat/SOURCE.md). Đây là tài nguyên tạm phục vụ kiểm thử kỹ thuật.
+Chờ nạp xong, chuột phải vào pet/khay → **Hành động hamster → Wheel Run**.
+Clip chạy tại chỗ khoảng 6 giây hoạt động rồi về idle. Pause/ẩn/lock giữ
+tiến độ; kéo hoặc chọn đứng/đi/ngủ hủy clip. Lỗi nạp hiện trong cửa sổ thư
+viện và giữ bộ cũ; chỉ có menu sau khi capability được nạp đầy đủ.
+
+`--companion-dir` dành cho bản nguồn nhánh này, không dùng đồng thời với
+`--pet-dir`. Companion không được nhập vào thư viện v1 hoặc lưu vào settings;
+chọn pet từ thư viện sẽ tắt companion. [Bằng chứng/checklist H1](docs/hamster-h1-validation.md).
+Portable **0.4.1 hiện có chưa chứa tích hợp H1.4**; chưa build bản mới.
+
+### Bộ hành động đích (H2 trở đi)
+
+Nhân vật ưu tiên là Itachi. Đạo cụ được vẽ sẵn trong frame ở bản đầu; chưa xây hệ thống đạo cụ vật lý riêng.
+
+| Hành động | Nội dung | Kích hoạt dự kiến |
+| --- | --- | --- |
+| Wheel Run | Chạy trong bánh xe | Tự động hoặc menu |
+| Drink Break | Uống từ bình nước | Tự động hoặc menu |
+| Nap Time | Cuộn người ngủ trên đệm | Tự động hoặc menu |
+| Pancake Pose | Nằm bẹp thư giãn | Tự động hoặc menu |
+| Tiny Kiss | Động tác hôn về phía người dùng | Menu hoặc nhấp đúp nhân vật |
+| Desk Supervisor | Đứng quan sát với trang phục tùy bộ ảnh | Tự động hoặc menu |
+
+Các hành động này cần code điều phối và tài nguyên riêng. Gói Itachi chỉ có idle/walk/sleep vẫn là gói cơ bản, không tự có đủ hành động trên.
+
+Chỉ hiển thị hành động thực sự được gói hỗ trợ. Gói cũ không có phần mở rộng tiếp tục chạy bình thường. Hợp đồng mở rộng phải được chốt trong H1 trước khi tạo bộ tài nguyên cuối.
+
+## Keyboard Buddy — Phạm vi dự kiến
+
+Keyboard Buddy là chế độ hamster phản ứng theo nhịp gõ, chưa phải mô phỏng bàn phím đầy đủ hay hiển thị từng ký tự.
+
+- Mặc định tắt; chỉ theo dõi bàn phím khi người dùng bật chế độ.
+- Itachi ngồi tại vị trí chọn, không tự đi lang thang.
+- Gõ phím làm hamster phát động tác gõ/nhún chân; ngừng gõ khoảng hai giây thì về idle.
+- Gom sự kiện và giới hạn nhịp cập nhật; không reset timeline sau mỗi phím.
+- Không chặn, sửa, phát lại phím hoặc giành focus.
+- Chỉ giữ thời điểm và số lượng sự kiện trong bộ nhớ; không lưu ký tự, tên cửa sổ hoặc nội dung đang nhập.
+- Pause/ẩn/khóa máy tạm ngừng theo dõi; tắt chế độ, đổi sang pet không hỗ trợ hoặc thoát app phải giải phóng listener.
+- Không tự nâng quyền. Nếu không quan sát được một ứng dụng, báo giới hạn thay vì yêu cầu quyền admin mặc định.
+
+API Windows và cách bắt sự kiện sẽ được chọn, kiểm chứng trong H4. Chưa có lệnh hoặc menu mới để sử dụng trước khi triển khai.
 
 ## Kiểm tra
 
-Kiểm tra logic không cần PySide6:
-
 ```powershell
 $env:PYTHONPATH = 'src'
-python -m unittest discover -s tests -v
-```
-
-Sau khi cài dependencies, kiểm tra Qt khởi động và thoát:
-
-```powershell
-$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -m pet_app.main --smoke-test
 ```
 
-Checklist thủ công: kéo qua các màn hình/DPI; thử sát bốn biên; nhấp phần trong suốt vào ứng dụng phía sau; gõ trong editor khi mèo đi; đổi luôn nổi; chọn ba trạng thái; khởi động lại kiểm tra cài đặt; thay đổi màn hình; thoát từ khay.
+Test domain/metadata không cần Qt; test Qt có thể SKIP khi môi trường không đáp ứng. Kiểm thử dùng profile/thư viện tạm, không xóa hoặc ghi đè dữ liệu thật.
 
-Kết quả mới nhất M1–M3: 90 test, 89 pass, 1 skip symlink; 3 smoke và compileall pass. M3.1/M3.2/M3.4 xong phần code và bằng chứng; M3.3/M3.5 chờ kiểm tra Windows trực tiếp và một buổi dùng thử. Số liệu CPU/RAM được đo với mẫu và offscreen, không phải nghiệm thu hiệu năng pet cá nhân. Xem [m3-validation.md](docs/m3-validation.md); bằng chứng M1/M2 được giữ riêng, chưa có kết quả chạy CI từ GitHub.
+Bằng chứng được giữ theo từng mốc trong TASKS.md. Báo cáo sửa 0.4.1 ghi suite 97 test: 95 PASS, 2 SKIP; native regression riêng 1 PASS. Đây là số liệu báo cáo lịch sử, không phải kết quả chạy lại của nhánh hamster.
 
-Tham khảo API cửa sổ: [Qt QWidget](https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/QWidget.html).
+Ưu tiên kiểm tra lỗi thủng hình trên nền sáng/tối khi đổi hành động, hướng, kích thước, pause/ẩn/hiện; phân biệt alpha tài nguyên và mask cửa sổ. Offscreen không chứng minh trải nghiệm Windows đã đạt.
+
+Sau H4 cần kiểm tra gõ tiếng Việt, phím tắt, giữ phím và thao tác trong editor/trình duyệt. Kết quả chưa thử phải ghi rõ.
+
+## Dữ liệu và log
+
+Log nền tại AppLocalDataLocation/logs/errors.log, xoay 256 KiB mỗi file và hai bản cũ. Giữ chính sách chỉ ghi mã sự kiện/loại lỗi; không ghi nội dung bàn phím, ảnh, token hoặc dữ liệu cá nhân. Sao lưu bằng luồng M4 hiện có theo docs/m4-validation.md.
+
+## Tiến độ và tài liệu
+
+- TASKS.md: roadmap hamster, phạm vi hiện tại và lịch sử M1–M6.
+- AGENTS.md: nguyên tắc phát triển dùng chung.
+- docs/architecture.md: kiến trúc thực tế.
+- docs/petpack-format.md: định dạng gói thực tế.
+- docs/render-regression-0.4.1.md: bằng chứng bản sửa hiển thị.
+- docs/hamster-product.md: được đối chiếu/cập nhật trong H1.
+
+tasks/HAMSTER_TASKS.md là mục lục trỏ về TASKS.md, không có bảng tiến độ riêng. Hợp đồng local: [docs/hamster-action-contract.md](docs/hamster-action-contract.md); bằng chứng/lệnh tạo fixture: [docs/hamster-h1-validation.md](docs/hamster-h1-validation.md). Fixture là tài nguyên kỹ thuật, chưa phải petpack hamster có thể nhập hoặc ảnh Itachi cuối; nguồn có `--companion-dir`, portable 0.4.1 cũ không có tích hợp này.
+
+Nguồn bộ mẫu: src/pet_app/assets/sample-cat/SOURCE.md. Tạo lại PNG mẫu bằng python tools/generate_sample_pet.py. Không chạy công cụ tạo lại trên tài nguyên cá nhân.

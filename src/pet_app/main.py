@@ -8,7 +8,7 @@ from PySide6.QtGui import QIcon
 from pet_app import __version__
 from pet_app.paths import ProfilePaths
 from pet_app.settings import Settings
-from pet_app.desktop.window import PetWindow
+from pet_app.desktop.window import PetWindow, SAMPLE_PET
 from pet_app.packages.library import Library
 from pet_app.diagnostics import close_logging, configure_logging
 
@@ -16,7 +16,9 @@ from pet_app.diagnostics import close_logging, configure_logging
 def main():
     parser = argparse.ArgumentParser(description="Offline desktop companion")
     parser.add_argument("--smoke-test", action="store_true", help="Render briefly and exit")
-    parser.add_argument("--pet-dir", type=Path, help="Local pet directory containing manifest.json and PNGs")
+    pets = parser.add_mutually_exclusive_group()
+    pets.add_argument("--pet-dir", type=Path, help="Local pet directory containing manifest.json and PNGs")
+    pets.add_argument("--companion-dir", type=Path, help="Explicit local companion.json directory; session-only")
     parser.add_argument("--profile-dir", type=Path, help="Explicit separate profile; default AppData identity is unchanged")
     operations = parser.add_mutually_exclusive_group()
     operations.add_argument("--self-test-report", type=Path, help="Run isolated portable checks and write JSON; never uses the personal profile")
@@ -79,8 +81,11 @@ def main():
         data_root = Path(temporary.name)
     configure_logging(data_root / "logs")
     library = Library(data_root / "library")
-    window = PetWindow(Settings.load(path), path, args.pet_dir, library)
+    initial_pet = SAMPLE_PET if args.companion_dir else args.pet_dir
+    window = PetWindow(Settings.load(path), path, initial_pet, library)
     window.show()
+    if args.companion_dir:
+        window.load_companion(args.companion_dir)
     if args.smoke_test:
         QTimer.singleShot(800, window.close)
     result = app.exec()

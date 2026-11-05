@@ -1,5 +1,10 @@
 # Petpack v1 — manifest và thư mục local
 
+Hamster H1 dùng [hợp đồng companion local riêng](hamster-action-contract.md),
+không mở rộng trường hoặc tên animation v1. Không đưa companion.json/clip
+hamster vào ZIP v1: importer vẫn từ chối file lạ. Chưa có định dạng ZIP
+companion, migration hoặc tích hợp thư viện/backup cho phần này.
+
 M1 đọc thư mục local; M2 nhập ZIP `.petpack` có `manifest.json` ở gốc và PNG. Dùng chung manifest v1: [sample-cat/manifest.json](../src/pet_app/assets/sample-cat/manifest.json). Gói chỉ chứa dữ liệu, không thực thi code. Bộ mẫu tạo lại bằng `python tools/build_sample_petpack.py`.
 
 ## Metadata bắt buộc
