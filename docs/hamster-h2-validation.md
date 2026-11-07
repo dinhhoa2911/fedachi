@@ -59,3 +59,94 @@ vì chưa sửa runtime; các kết quả H1 trước đó giữ là lịch sử
 [Báo cáo kiểm tra và hash preview](measurements/hamster-h2-review.json):
 PASS cho cấu trúc SVG/HTML, budget/catalog, ảnh nguồn và hash runtime H1
 không đổi. Byte/alpha frame H2 và trải nghiệm hoạt ảnh chưa có để kiểm tra.
+
+## Sửa Drink Break — 2026-11-07
+
+Yêu cầu mới cho phép sửa/kiểm tra bộ H2 hiện có trên nhánh
+`hamster-companion`. Các mục H2.1 phía trên là lịch sử. Khi bắt đầu, Git có
+hai nguồn chưa track: `samples/itachi-h2-companion/` và
+`samples/itachi-h2.petpack`; không thay hoặc tự đưa chúng vào commit.
+Bộ companion nằm trong thư mục con `itachi-companion`, khác ZIP manifest v1.
+Không thử nhập companion vào importer ZIP v1 vì hợp đồng chưa hỗ trợ.
+
+### Thay đổi và bản thử
+
+- `domain/hamster_actions.py`: Drink Break loop, ba lượt; Tiny Kiss giữ
+  không loop, một lượt. `packages/companion.py` tính thời lượng từ
+  `passes × số frame / FPS`, không hardcode ba giây cho mọi bộ ảnh.
+- Hợp đồng `hamster-action-contract.md` cập nhật tương ứng. Validator vẫn
+  từ chối manifest có loop sai catalog, không âm thầm sửa khi nạp.
+- Xuất bản riêng `build/itachi-h2-drink-3-loops`: chỉ manifest Drink Break
+  đổi `loop: false` thành `true`; toàn bộ 67 PNG khớp SHA-256 với nguồn.
+  Không sửa ảnh/alpha, file petpack, settings/thư viện thật hoặc renderer.
+- `tools/prepare_h2_drink_preview.py` tái lập bản xuất vào thư mục **mới**;
+  từ chối ghi đè. Bộ nguồn cũ loop false không nạp trực tiếp với catalog mới.
+
+Máy hiện tại thiếu Python 3.11 mà `.venv/Scripts/python.exe` tham chiếu
+(lệnh đó FAIL). Đã dùng Python 3.13 cài sẵn với PySide6 6.12.0 trong
+site-packages hiện có; không cài dependency hoặc sửa `.venv`.
+
+```powershell
+$env:PYTHONPATH = 'src;.venv/Lib/site-packages'
+$env:QT_QPA_PLATFORM = 'windows'
+# Dùng output mới nếu thư mục bản thử đã tồn tại:
+py -3.13 tools/prepare_h2_drink_preview.py --source samples/itachi-h2-companion/itachi-companion --output build/itachi-h2-drink-3-loops-v2
+py -3.13 -m pet_app.main --companion-dir build/itachi-h2-drink-3-loops --profile-dir build/h2-drink-preview-profile
+```
+
+### Kiểm tra đã chạy
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Domain/metadata: chuỗi ba vòng đầy đủ, request lặp không reset, kéo/cancel, loop sai bị từ chối | PASS |
+| Export: giữ nguyên nguồn/PNG, từ chối ghi đè | PASS |
+| Qt native: kích hoạt menu, ba vòng rồi idle, đổi sang Kiss/sleep, kéo hủy | PASS |
+| `py -3.13 -m unittest discover -s tests -p 'test_companion*.py' -v` | 21 PASS; native 75 lượt vẽ đầu đầy đủ, 144 OS hit-test đúng |
+| Suite đầy đủ trước khi thêm test export | 125 test: 123 PASS, 1 FAIL, 1 SKIP (symlink) |
+| Chạy riêng `test_native_render_qt.py` để kiểm tra lại lỗi suite | FAIL như suite: 6/1296 OS hit-route sai; 153 lượt vẽ đầu đầy đủ, 0 đổi mask trong paint |
+| `--smoke-test` nền và `--companion-dir build/itachi-h2-drink-3-loops --profile-dir build/h2-drink-cli-profile --smoke-test` | PASS, native Windows |
+| `compileall -q src tools/prepare_h2_drink_preview.py`, `git diff --check` | PASS |
+
+Lượt kiểm tra riêng dùng PetWindow native, nạp bản H2 qua pipeline worker,
+kích hoạt sáu hành động và cấp delta frame có kiểm soát: Wheel Run 6 s,
+Drink Break 3 s, Nap Time 8 s, Pancake Pose 5 s, Tiny Kiss 1 s,
+Desk Supervisor 6 s; tất cả về idle. Chuỗi Drink là `[0..7] × 3`, Kiss
+`[0..7] × 1`. [Số liệu](measurements/hamster-h2-drink-three-loops.json).
+Đây là kiểm tra lập trình với delta giả, không phải buổi dùng thử trực quan
+hoặc phép đo độ mượt/thời gian thực. Hai smoke CLI thực sự dùng cờ nêu trên.
+
+Lỗi native nền chưa được quy nguyên nhân; chạy riêng vẫn tái hiện. Không sửa
+renderer/mask trong task nhịp Drink Break, không đảo trạng thái FIX-01 lịch sử
+hoặc coi lỗi mới là đã xử lý. Log suite local: `build/drink-suite.log`.
+
+### Còn chờ để chốt H2.5 và mở H3
+
+H2.5 **BLOCKED**: cần chủ dự án duyệt chất lượng sáu hành động và kiểm tra
+lại OS hit-test nền chưa đạt. H2.1–H2.4 giữ các điều kiện nghiệm thu nguồn/
+chất lượng chưa có bằng chứng xác nhận; không tự suy việc có file là duyệt ảnh.
+
+Trên Windows, thoát các bản app khác rồi chạy lệnh preview phía trên:
+
+1. Chọn từng hành động, xem trên nền sáng/tối; thử 120/180/240 px, hai hướng,
+   kiểm tra cắt đạo cụ, rung anchor, alpha và vùng nhận chuột. Nền caro/phiên
+   duyệt ảnh riêng còn chưa thử trong phiên này.
+2. Chọn Drink Break một lần: thấy ba vòng trong khoảng ba giây rồi Idle.
+   Kéo ở vòng thứ hai hoặc chọn hành động khác phải ngắt ngay.
+3. Tiny Kiss chỉ một lượt; Wheel Run tại chỗ. Kiểm tra pause/ẩn/hiện không
+   nhảy thời gian, menu và kéo không giành focus.
+4. Ghi nhận chất lượng sáu clip và các lỗi còn thấy; chưa đánh dấu kiểm tra
+   người dùng PASS. Sau nghiệm thu H2.5 mới tiếp tục H3.1–H3.3 theo TASKS.md.
+
+Không build portable trong phiên này; bản 0.4.1 cũ không có thay đổi này.
+
+## Xác nhận H2.5 — 2026-11-07
+
+Chủ dự án: “cho drink break có thể lặp lại. duyệt H2.5 và tiếp tục H3”.
+Ghi nhận H2.5 DONE theo duyệt cá nhân này; chấp nhận bộ H2 hiện có để triển
+khai H3. Không suy xác nhận này thành PASS riêng cho mọi mục alpha/DPI/
+focus hoặc lỗi OS hit-test nền đã báo. Lỗi 6/1296 vẫn giữ để theo dõi riêng,
+không làm mất hiệu lực quyền tiếp tục H3 của chủ dự án.
+
+Drink Break giữ ba vòng mỗi lần chọn, có thể chọn lại ngay khi về idle;
+lịch tự động H3 có thể chọn lại sau cooldown. Chọn cùng clip khi đang phát
+giữ elapsed để tránh reset timeline; không đổi thành uống vô hạn.

@@ -5,6 +5,11 @@ không mở rộng trường hoặc tên animation v1. Không đưa companion.js
 hamster vào ZIP v1: importer vẫn từ chối file lạ. Chưa có định dạng ZIP
 companion, migration hoặc tích hợp thư viện/backup cho phần này.
 
+H4 bổ sung optional mapping `keyboard` chỉ cho companion local, không đổi
+manifest/ZIP v1. Reader hiện tại vẫn đọc companion cũ, reader cũ từ chối
+trường mới rõ ràng. Clip keyboard dùng manifest v1 slot idle và validator/
+budget chung; xem hợp đồng companion, không nhập fixture vào ZIP v1.
+
 M1 đọc thư mục local; M2 nhập ZIP `.petpack` có `manifest.json` ở gốc và PNG. Dùng chung manifest v1: [sample-cat/manifest.json](../src/pet_app/assets/sample-cat/manifest.json). Gói chỉ chứa dữ liệu, không thực thi code. Bộ mẫu tạo lại bằng `python tools/build_sample_petpack.py`.
 
 ## Metadata bắt buộc

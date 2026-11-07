@@ -100,6 +100,77 @@ class CompanionTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         self.assertEqual(load_companion(self.root).durations["tiny_kiss"], .5)
 
+    def test_drink_three_complete_passes_and_interruptions(self):
+        self.write({**self.data, "actions": {"drink_break": "actions/wheel_run"}})
+        companion = load_companion(self.root)
+        animation = companion.clips["drink_break"].animations["idle"]
+        controller = ActionController(companion.durations)
+        self.assertEqual(companion.durations["drink_break"], 1.5)
+        controller.request("drink_break")
+        frames = []
+        for _ in range(12):
+            frames.append(frame_index(animation, controller.elapsed))
+            controller.advance(.125)
+        self.assertEqual(frames, list(range(4)) * 3)
+        self.assertEqual(controller.state, "idle")
+        controller.request("drink_break")
+        controller.advance(.5)
+        controller.request("drink_break")
+        self.assertEqual(controller.elapsed, .5)
+        controller.set_dragging(True)
+        self.assertEqual(controller.state, "drag")
+        controller.set_dragging(False)
+        self.assertEqual(controller.state, "idle")
+        controller.request("drink_break")
+        controller.cancel()
+        self.assertEqual(controller.state, "idle")
+        path = self.root / "actions/wheel_run/manifest.json"
+        data = json.loads(path.read_text())
+        data["animations"]["idle"]["loop"] = False
+        path.write_text(json.dumps(data))
+        with self.assertRaises(ManifestError):
+            load_companion(self.root)
+
+    def test_optional_keyboard_requires_both_looping_clips_with_shared_budget(self):
+        from tools.build_keyboard_fixture import build_keyboard_fixture
+        root = build_keyboard_fixture(Path(self.temp.name) / "keyboard")
+        companion = load_companion(root)
+        self.assertEqual(set(companion.keyboard), {"idle", "type"})
+        self.assertEqual(set(companion.clips), {"wheel_run"})
+        config = json.loads((root / "companion.json").read_text())
+        for keyboard in ({"idle": "keyboard/idle"}, {"idle": "base", "type": "keyboard/type"},
+                         {"idle": "../outside", "type": "keyboard/type"}):
+            (root / "companion.json").write_text(json.dumps({**config, "keyboard": keyboard}))
+            with self.assertRaises(ManifestError):
+                load_companion(root)
+        (root / "companion.json").write_text(json.dumps(config))
+        with patch("pet_app.packages.companion.MAX_FILES", 1), self.assertRaises(ManifestError):
+            load_companion(root)
+        path = root / "keyboard/type/manifest.json"
+        data = json.loads(path.read_text())
+        data["animations"]["idle"]["loop"] = False
+        path.write_text(json.dumps(data))
+        with self.assertRaises(ManifestError):
+            load_companion(root)
+
+    def test_drink_preview_export_preserves_source_and_refuses_overwrite(self):
+        from tools.prepare_h2_drink_preview import prepare
+        self.write({**self.data, "actions": {"drink_break": "actions/wheel_run"}})
+        path = self.root / "actions/wheel_run/manifest.json"
+        data = json.loads(path.read_text())
+        data["animations"]["idle"]["loop"] = False
+        path.write_text(json.dumps(data))
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        output = self.root.parent / "preview"
+        prepare(self.root, output)
+        self.assertEqual(load_companion(output).durations["drink_break"], 1.5)
+        for relative, content in before.items():
+            self.assertEqual((self.root / relative).read_bytes(), content)
+            if relative != path.relative_to(self.root):
+                self.assertEqual((output / relative).read_bytes(), content)
+        with self.assertRaises(FileExistsError):
+            prepare(self.root, output)
+
     @unittest.skipUnless(importlib.util.find_spec("PySide6"), "Qt decoder unavailable")
     def test_fixture_full_png_decode_alpha_and_corrupt_payload(self):
         from pet_app.packages.images import validate_images, prepare_pet

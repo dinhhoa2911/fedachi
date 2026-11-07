@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -109,6 +110,120 @@ class CompanionDesktopTests(unittest.TestCase):
         self.assertEqual(w.settings.selected_pet_id, "remember-me")
         self.assertIsNone(w.active_pet_id)
         self.assertEqual(w.companion.players["wheel_run"].cached_frame_count, 4)
+        self.assertFalse(w.keyboard_action.isEnabled())
+
+    def keyboard_fixture(self, fake=True):
+        from tools.build_keyboard_fixture import build_keyboard_fixture
+        from pet_app.input.keyboard_activity import ActivityMailbox
+        self.fixture = build_keyboard_fixture(self.root / "keyboard-fixture")
+        self.load()
+        if fake:
+            class FakeSource:
+                running = False
+                def __init__(self):
+                    self.mailbox = ActivityMailbox()
+                def start(self, hwnd):
+                    self.mailbox.drain()
+                    self.running = True
+                def stop(self):
+                    self.running = False
+                    self.mailbox.drain()
+                def drain(self):
+                    return self.mailbox.drain()
+                def handle(self, *args):
+                    pass
+            self.window.keyboard_source = FakeSource()
+
+    def test_keyboard_default_off_typing_keeps_timeline_and_position(self):
+        self.keyboard_fixture()
+        w = self.window
+        self.assertFalse(w.keyboard.enabled)
+        self.assertFalse(w.keyboard_source.running)
+        w.set_automatic(True)
+        w.set_keyboard_buddy(True)
+        self.assertTrue(w.keyboard_source.running)
+        self.assertTrue(w.settings.automatic)
+        self.assertFalse(w.auto_action.isEnabled())
+        pos = w.pos()
+        for _ in range(10):
+            w.keyboard_source.mailbox.push(w.last_tick+.1)
+            self.step()
+        self.assertEqual(w.keyboard.state, "keyboard_type")
+        self.assertGreater(w.keyboard.elapsed, .8)
+        self.assertEqual(w.pos(), pos)
+        self.assertEqual(w._render_source()[3], "keyboard_type")
+        self.step(3)  # 0.2 s quiet plus one fake tick's boundary rounding.
+        self.assertEqual(w.keyboard.state, "keyboard_idle")
+        # Old normalized activity must not restart typing after the quick stop.
+        w.keyboard_source.mailbox.push(w.last_tick-.3)
+        self.step()
+        self.assertEqual(w.keyboard.state, "keyboard_idle")
+        w.set_keyboard_buddy(False)
+        self.assertFalse(w.keyboard_source.running)
+        self.assertTrue(w.auto_action.isEnabled())
+        self.assertTrue(w.settings.automatic)
+        self.assertTrue(Settings.load(self.profile).automatic)
+
+    def test_keyboard_suspend_manual_drag_and_pet_change_clear_source(self):
+        self.keyboard_fixture()
+        w = self.window
+        w.set_keyboard_buddy(True)
+        for reason in ("pause", "hidden", "lock"):
+            if reason == "pause":
+                w.set_paused(True)
+            elif reason == "hidden":
+                with patch.object(w, "can_hide", return_value=True):
+                    w.set_pet_hidden(True)
+            else:
+                w.handle_system_event("lock")
+            self.assertFalse(w.keyboard_source.running)
+            w.keyboard_source.mailbox.push(w.last_tick)
+            if reason == "pause":
+                w.set_paused(False)
+            elif reason == "hidden":
+                w.set_pet_hidden(False)
+            else:
+                w.handle_system_event("unlock")
+            w.timer.stop()
+            self.step()
+            self.assertTrue(w.keyboard_source.running)
+            self.assertEqual(w.keyboard.state, "keyboard_idle")
+        w.play_companion_action("wheel_run")
+        self.assertFalse(w.keyboard_source.running)
+        self.step(61)
+        self.assertTrue(w.keyboard_source.running)
+        center = w.mask().boundingRect().center()
+        QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=center)
+        self.assertFalse(w.keyboard_source.running)
+        QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=center)
+        self.assertTrue(w.keyboard_source.running)
+        self.assertEqual(w.keyboard.state, "keyboard_idle")
+        self.assertTrue(w.activate_pet("sample-cat"))
+        self.wait()
+        self.assertFalse(w.keyboard.enabled)
+        self.assertFalse(w.keyboard_source.running)
+
+    def test_keyboard_listener_failure_is_visible_and_keeps_desktop_alive(self):
+        self.keyboard_fixture()
+        w = self.window
+        with patch.object(w.keyboard_source, "start", side_effect=OSError("test")):
+            w.set_keyboard_buddy(True)
+        self.assertFalse(w.keyboard.enabled)
+        self.assertFalse(w.keyboard_source.running)
+        self.assertTrue(w.keyboard_notice.isVisible())
+        self.assertIn("listener", w.keyboard_notice.text())
+        self.assertTrue(w.play_companion_action("wheel_run"))
+
+    @unittest.skipUnless(os.environ.get("QT_QPA_PLATFORM") == "windows", "Native Windows only")
+    def test_keyboard_real_listener_repeated_registration_and_stop(self):
+        self.keyboard_fixture(fake=False)
+        w = self.window
+        for _ in range(5):
+            w.set_keyboard_buddy(True)
+            self.assertTrue(w.keyboard_source.running)
+            w.set_keyboard_buddy(False)
+            self.assertFalse(w.keyboard_source.running)
+            self.assertIsNone(w.keyboard_source._hwnd)
 
     def test_wheel_runs_in_place_and_returns_idle_without_second_scheduler(self):
         self.load()
@@ -127,6 +242,108 @@ class CompanionDesktopTests(unittest.TestCase):
         self.assertEqual(w.behavior.state, "idle")
         self.assertEqual(w.pos(), position)
         self.assertIs(w._render_source()[0], w.player)
+
+    def test_drink_three_passes_kiss_once_and_manual_interruptions(self):
+        import shutil
+        from pet_app.domain.animation import frame_index
+        source = self.fixture / "actions/wheel_run"
+        kiss = self.fixture / "actions/tiny_kiss"
+        shutil.copytree(source, kiss)
+        manifest_path = kiss / "manifest.json"
+        data = json.loads(manifest_path.read_text())
+        data["animations"]["idle"]["loop"] = False
+        manifest_path.write_text(json.dumps(data))
+        config_path = self.fixture / "companion.json"
+        config = json.loads(config_path.read_text())
+        config["actions"] = {"drink_break": "actions/wheel_run", "tiny_kiss": "actions/tiny_kiss"}
+        config_path.write_text(json.dumps(config))
+        self.load()
+        w = self.window
+        drink = w.companion.players["drink_break"].manifest.animations["idle"]
+        w.hamster_menu.actions()[0].trigger()
+        frames = []
+        # Use exact frame deltas to verify three full passes through the GUI bridge.
+        for _ in range(12):
+            frames.append(frame_index(drink, w.companion.controller.elapsed))
+            with patch.object(w.clock, "advance", return_value=.125):
+                w.tick()
+        self.assertEqual(frames, list(range(4)) * 3)
+        self.assertIsNone(w.companion.controller.active)
+        self.assertEqual(w.behavior.state, "idle")
+        w.play_companion_action("drink_break")
+        w.play_companion_action("tiny_kiss")
+        self.assertEqual(w.companion.controller.active, "tiny_kiss")
+        self.step(4)
+        self.assertEqual(w.companion.controller.active, "tiny_kiss")
+        self.step(2)
+        self.assertIsNone(w.companion.controller.active)
+        w.play_companion_action("drink_break")
+        w.set_state("sleep")
+        self.assertIsNone(w.companion.controller.active)
+        w.play_companion_action("drink_break")
+        center = w.mask().boundingRect().center()
+        QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=center)
+        self.assertIsNone(w.companion.controller.active)
+        QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=center)
+
+    def test_menu_switch_publishes_new_action_without_intermediate_idle(self):
+        import shutil
+        drink = self.fixture / "actions/drink_break"
+        shutil.copytree(self.fixture / "actions/wheel_run", drink)
+        path = self.fixture / "companion.json"
+        data = json.loads(path.read_text())
+        data["actions"]["drink_break"] = "actions/drink_break"
+        path.write_text(json.dumps(data))
+        self.load()
+        w = self.window
+        w.play_companion_action("wheel_run")
+        self.step(2)
+        sources = []
+        original = w._refresh_frame
+
+        def record(*args, **kwargs):
+            sources.append(w._render_source()[3])
+            return original(*args, **kwargs)
+
+        with patch.object(w, "_refresh_frame", side_effect=record):
+            w.hamster_menu.actions()[1].trigger()
+            self.app.processEvents()
+        self.assertTrue(sources)
+        self.assertEqual(set(sources), {"drink_break"})
+        self.assertEqual(w._rendered_key[0], "drink_break")
+        self.assertEqual(w.companion.controller.elapsed, 0)
+        # Completion starts a basic-state break, rather than the next hamster clip.
+        w.set_automatic(True)
+        w.companion.scheduler.cooldowns.clear()
+        w.play_companion_action("wheel_run")
+        sources.clear()
+        with patch.object(w, "_refresh_frame", side_effect=record):
+            def choose(values):
+                return "walk" if "walk" in values else values[0]
+            with patch.object(w.companion.scheduler.rng, "choice", side_effect=choose), \
+                    patch.object(w.clock, "advance", return_value=6.):
+                w.tick()
+            self.app.processEvents()
+        self.assertTrue(sources)
+        self.assertEqual(set(sources), {None})
+        self.assertIsNone(w.companion.controller.active)
+        self.assertEqual(w.behavior.state, "walk")
+        position = w.pos()
+        with patch.object(w.behavior, "tick", side_effect=AssertionError("Second scheduler")):
+            self.step(2)
+            self.assertNotEqual(w.pos(), position)
+            # The same scheduler rotates the basics while the hamster gate waits.
+            w.companion.scheduler.basic_next_at = 0
+            with patch.object(w.companion.scheduler.rng, "choice", return_value="sleep"):
+                self.step()
+            self.assertEqual(w.behavior.state, "sleep")
+            position = w.pos()
+            self.step(2)
+            self.assertEqual(w.pos(), position)
+            self.assertIsNone(w.companion.controller.active)
+            w.companion.scheduler.next_at = 0
+            self.step()
+            self.assertEqual(w.companion.controller.active, "drink_break")
 
     def test_pause_hide_and_lock_freeze_clip_without_catchup(self):
         self.load()
@@ -154,6 +371,85 @@ class CompanionDesktopTests(unittest.TestCase):
         w.timer.stop()
         self.step()
         self.assertAlmostEqual(w.companion.controller.elapsed, elapsed+.1)
+
+    def test_hamster_scheduler_owns_behavior_and_manual_commands_hold_priority(self):
+        from pet_app.domain.hamster_actions import Priority
+        self.load()
+        w = self.window
+        w.set_automatic(True)
+        w.companion.scheduler.next_at = 0
+        with patch.object(w.behavior, "tick", side_effect=AssertionError("Second scheduler")):
+            self.step()
+            self.assertEqual(w.companion.controller.active, "wheel_run")
+            self.assertEqual(w.companion.controller.priority, Priority.AUTOMATIC)
+            w.set_automatic(False)
+            self.assertIsNone(w.companion.controller.active)
+            w.play_companion_action("wheel_run")
+            w.set_automatic(True)
+            self.step(40)
+            self.assertEqual(w.companion.controller.priority, Priority.MANUAL)
+            self.assertGreater(w.companion.controller.elapsed, 3.9)
+            self.step(21)
+            self.assertIsNone(w.companion.controller.active)
+            self.step(20)
+            self.assertIsNone(w.companion.controller.active)
+            w.set_state("sleep")
+            self.step(20)
+            self.assertEqual(w.behavior.state, "sleep")
+        self.assertTrue(Settings.load(self.profile).automatic)
+
+    def test_scheduler_freezes_during_pause_hide_and_lock(self):
+        self.load()
+        w = self.window
+        w.set_automatic(True)
+        scheduler = w.companion.scheduler
+        self.step(2)
+        w.set_paused(True)
+        elapsed = scheduler.elapsed
+        self.step(50)
+        self.assertEqual(scheduler.elapsed, elapsed)
+        with patch.object(w, "can_hide", return_value=True):
+            w.set_pet_hidden(True)
+        w.set_paused(False)
+        self.step(50)
+        self.assertEqual(scheduler.elapsed, elapsed)
+        w.set_pet_hidden(False)
+        w.handle_system_event("lock")
+        self.step(50)
+        self.assertEqual(scheduler.elapsed, elapsed)
+        w.handle_system_event("unlock")
+        w.timer.stop()
+        self.step()
+        self.assertAlmostEqual(scheduler.elapsed, elapsed+.1)
+
+    def test_double_click_kiss_release_and_drag_and_right_click(self):
+        import shutil
+        kiss = self.fixture / "actions/tiny_kiss"
+        shutil.copytree(self.fixture / "actions/wheel_run", kiss)
+        path = kiss / "manifest.json"
+        data = json.loads(path.read_text())
+        data["animations"]["idle"]["loop"] = False
+        path.write_text(json.dumps(data))
+        path = self.fixture / "companion.json"
+        data = json.loads(path.read_text())
+        data["actions"]["tiny_kiss"] = "actions/tiny_kiss"
+        path.write_text(json.dumps(data))
+        self.load()
+        w = self.window
+        center = w.mask().boundingRect().center()
+        QTest.mouseDClick(w, Qt.MouseButton.LeftButton, pos=center)
+        QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=center)
+        self.assertEqual(w.companion.controller.active, "tiny_kiss")
+        self.step(6)
+        self.assertIsNone(w.companion.controller.active)
+        QTest.mouseDClick(w, Qt.MouseButton.LeftButton, pos=center)
+        QTest.mouseMove(w, center+QPoint(30, 20))
+        QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=center+QPoint(30, 20))
+        self.assertIsNone(w.companion.controller.active)
+        self.assertEqual(w.behavior.state, "idle")
+        QTest.mouseDClick(w, Qt.MouseButton.RightButton, pos=center)
+        self.assertFalse(w._kiss_pending)
+        w.menu.hide()
 
     def test_drag_cancels_wheel_even_when_paused(self):
         self.load()

@@ -5,6 +5,9 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QRegion
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon, QWidget
 from pet_app.domain.behavior import Behavior, State
+from pet_app.domain.hamster_actions import Priority
+from pet_app.domain.keyboard_buddy import KeyboardBuddy, STOP_DELAY
+from pet_app.input.keyboard_activity import RawKeyboardActivity
 from pet_app.domain.runtime import SessionClock
 from pet_app.domain.screens import Box, place_window
 from pet_app.domain.system_events import session_event
@@ -30,6 +33,9 @@ class PetWindow(QWidget):
         self.behavior.automatic = settings.automatic
         self.player = AnimationPlayer()
         self.companion = None
+        self.keyboard = KeyboardBuddy()
+        self.keyboard_source = RawKeyboardActivity()
+        self.keyboard_error = False
         self.active_pet_id = None
         if pet_directory is not None:
             self.player.load(pet_directory)  # Session-only override; preserve saved library ID.
@@ -41,6 +47,9 @@ class PetWindow(QWidget):
                 self.active_pet_id = "sample-cat"
             settings.selected_pet_id = self.active_pet_id or "sample-cat"
         self.drag_offset = None
+        self._kiss_pending = False
+        self._press_global = None
+        self._drag_moved = self._last_release_drag = False
         self.started = self.last_tick = time.monotonic()
         self.clock = SessionClock(self.started)
         self._power_suspended = self._session_locked = False
@@ -60,7 +69,7 @@ class PetWindow(QWidget):
         self.keep_on_screen()
         self.menu = QMenu()
         for label, state in (("Đứng", State.IDLE), ("Đi", State.WALK), ("Ngủ", State.SLEEP)):
-            self.menu.addAction(label, lambda checked=False, s=state: self.set_state(s))
+            self.menu.addAction(label, lambda checked=False, s=state: self.choose_basic_state(s))
         self.hamster_menu = self.menu.addMenu("Hành động hamster")
         self.hamster_menu.menuAction().setVisible(False)
         self.pause_action = self.menu.addAction("Tạm dừng")
@@ -72,6 +81,12 @@ class PetWindow(QWidget):
         self.auto_action.setCheckable(True)
         self.auto_action.setChecked(settings.automatic)
         self.auto_action.toggled.connect(self.set_automatic)
+        self.keyboard_action = self.settings_menu.addAction("Keyboard Buddy")
+        self.keyboard_action.setCheckable(True)
+        self.keyboard_action.toggled.connect(self.set_keyboard_buddy)
+        self.keyboard_notice = self.settings_menu.addAction("Keyboard Buddy: thiếu clip keyboard_idle/type")
+        self.keyboard_notice.setEnabled(False)
+        self.keyboard_action.setEnabled(False)
         top = self.settings_menu.addAction("Luôn nổi")
         top.setCheckable(True)
         top.setChecked(settings.on_top)
@@ -114,16 +129,80 @@ class PetWindow(QWidget):
         if self.companion:
             self.companion.controller.set_dragging(state == State.DRAG)
             self.companion.controller.cancel()
+            self.companion.scheduler.defer()
+            if state != State.DRAG:
+                self.companion.scheduler.last_basic = State(state)
         self.behavior.set_state(state)
         self._sync_companion_menu()
+        self._sync_keyboard()
         self._refresh_frame()
 
+    def choose_basic_state(self, state):
+        if self.keyboard.enabled:
+            self.set_keyboard_buddy(False)
+        self.set_state(state)
+
+    def set_keyboard_buddy(self, enabled):
+        supported = self.companion is not None and bool(self.companion.keyboard_players)
+        enabled = bool(enabled) and supported and not self._closing
+        if enabled == self.keyboard.enabled:
+            self.keyboard_action.setChecked(enabled)
+            return
+        self.keyboard.set_enabled(enabled)
+        self.keyboard_action.setChecked(enabled)
+        self.auto_action.setEnabled(not enabled)
+        if self.companion:
+            controller = self.companion.controller
+            if controller.priority == Priority.AUTOMATIC:
+                controller.cancel()
+            self.companion.scheduler.defer()
+        self.behavior.set_state(State.IDLE)
+        self.player.timeline.state = None
+        self._sync_keyboard()
+        self._refresh_frame()
+
+    def _sync_keyboard(self):
+        busy = self.library_dialog is not None and self.library_dialog.busy
+        supported = self.companion is not None and bool(self.companion.keyboard_players)
+        self.keyboard_action.setEnabled(supported and not self._closing)
+        if not supported:
+            self.keyboard_notice.setText("Keyboard Buddy: thiếu clip keyboard_idle/type")
+            self.keyboard_notice.setVisible(True)
+        elif not self.keyboard.enabled and not self.keyboard_error:
+            self.keyboard_notice.setVisible(False)
+        ready = (self.keyboard.enabled and supported and self.clock.running and
+                 self.drag_offset is None and self.companion.controller.active is None
+                 and not busy and not self._closing)
+        try:
+            if ready:
+                if not self.keyboard_source.running:
+                    self.keyboard.reset()
+                    for player in self.companion.keyboard_players.values():
+                        player.timeline.state = None
+                    self.keyboard_source.start(int(self.winId()))
+                    self.keyboard_error = False
+                    self.keyboard_notice.setVisible(False)
+            else:
+                self.keyboard_source.stop()
+                self.keyboard.reset()
+        except OSError:
+            self.keyboard_error = True
+            self.keyboard.set_enabled(False)
+            self.keyboard_action.setChecked(False)
+            self.auto_action.setEnabled(True)
+            self.keyboard_notice.setText("Keyboard Buddy: listener lỗi; tắt chế độ, thử bật lại")
+            self.keyboard_notice.setVisible(True)
+
     def _clear_companion(self):
+        if self.keyboard.enabled:
+            self.set_keyboard_buddy(False)
         if self.companion:
             self.companion.clear()
             self.companion = None
         self.hamster_menu.clear()
         self.hamster_menu.menuAction().setVisible(False)
+        self.auto_action.setText("Tự đổi hành động")
+        self._sync_keyboard()
 
     def _sync_companion_menu(self):
         busy = self.library_dialog is not None and self.library_dialog.busy
@@ -149,6 +228,8 @@ class PetWindow(QWidget):
                 raise
             self._clear_companion()
             self.companion = playback
+            self.keyboard_error = False
+            self.auto_action.setText("Tự đổi hành động hamster")
             new_anchor = self.player.geometry(self.width())
             self.move(round(anchor[0]-new_anchor.anchor_x), round(anchor[1]-new_anchor.anchor_y))
             self.keep_on_screen()
@@ -171,19 +252,23 @@ class PetWindow(QWidget):
         return panel.run_job(lambda cancel, progress: prepare_companion(directory, cancel, progress),
                              ready, "Đang nạp companion local…")
 
-    def play_companion_action(self, name):
+    def play_companion_action(self, name, priority=Priority.MANUAL):
+        if self.keyboard.enabled and priority == Priority.AUTOMATIC:
+            return False
         if (not self.companion or self._closing or
                 self.library_dialog is not None and self.library_dialog.busy):
             return False
         controller = self.companion.controller
         previous = controller.active
-        if not controller.request(name):
+        if not controller.request(name, priority):
             return False
         if previous != controller.active:
+            self.companion.scheduler.started(name)
             self.behavior.set_state(State.IDLE)
             player = self.companion.players[name]
             player.timeline.state = None
             player.timeline.select("idle", 0.)
+        self._sync_keyboard()
         self._refresh_frame()
         return True
 
@@ -191,6 +276,9 @@ class PetWindow(QWidget):
         if self.companion and self.companion.controller.active:
             controller = self.companion.controller
             return self.companion.players[controller.active], "idle", controller.elapsed, controller.active
+        if self.keyboard.enabled and self.companion and self.drag_offset is None:
+            state = self.keyboard.state
+            return self.companion.keyboard_players[state], "idle", self.keyboard.elapsed, state
         return self.player, self.behavior.state, self.clock.elapsed, None
 
     def _refresh_frame(self, force=False):
@@ -221,6 +309,13 @@ class PetWindow(QWidget):
 
     def set_automatic(self, enabled):
         self.behavior.automatic = self.settings.automatic = bool(enabled)
+        if self.companion:
+            self.companion.scheduler.defer()
+            if not enabled and self.companion.controller.priority == Priority.AUTOMATIC:
+                self.companion.controller.cancel()
+                self.behavior.set_state(State.IDLE)
+                self.player.timeline.state = None
+                self._refresh_frame()
         self.auto_action.setChecked(bool(enabled))
         self.save_settings()
 
@@ -232,6 +327,7 @@ class PetWindow(QWidget):
                                     ("sleep", self._power_suspended), ("lock", self._session_locked)):
                 controller.suspend(reason, enabled)
         self._sync_companion_menu()
+        self._sync_keyboard()
         if self.clock.running:
             self.timer.start(33)
         else:
@@ -351,6 +447,7 @@ class PetWindow(QWidget):
     def _library_busy_changed(self, busy):
         self.import_action.setEnabled(not busy)
         self._sync_companion_menu()
+        self._sync_keyboard()
         if not busy and self._closing:
             self._pending_delete = None
             QTimer.singleShot(0, self.close)
@@ -455,6 +552,7 @@ class PetWindow(QWidget):
             if handle is not None:
                 handle.screenChanged.connect(self._schedule_screen_reconcile)
         self._register_session_notifications()
+        self._sync_keyboard()
 
     def _register_session_notifications(self):
         if sys.platform != "win32" or QApplication.platformName() != "windows":
@@ -513,6 +611,7 @@ class PetWindow(QWidget):
             import ctypes
             from ctypes import wintypes
             native = wintypes.MSG.from_address(int(message))
+            self.keyboard_source.handle(native.message, native.lParam)
             event = session_event(native.message, native.wParam)
             if event is not None:
                 self.handle_system_event(event)
@@ -527,11 +626,16 @@ class PetWindow(QWidget):
 
     def toggle_top(self, enabled):
         visible = self.isVisible()
+        try:
+            self.keyboard_source.stop()  # HWND may be recreated below.
+        except OSError:
+            self.set_keyboard_buddy(False)
         self.settings.on_top = enabled
         self._unregister_session_notifications()  # Flags may recreate the HWND.
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, enabled)
         if visible:
             self.show()
+        self._sync_keyboard()
         self.save_settings()
 
     def change_size(self, size):
@@ -558,15 +662,48 @@ class PetWindow(QWidget):
         self.last_tick = now
         if not self.clock.running:
             return
+        self._sync_keyboard()
+        if self.keyboard.enabled and self.keyboard_source.running:
+            try:
+                latest, count = self.keyboard_source.drain()
+                self.keyboard.advance(dt, count if 0 <= now - latest <= STOP_DELAY else 0)
+            except OSError:
+                self.set_keyboard_buddy(False)
+                self.keyboard_error = True
+                self.keyboard_notice.setText("Keyboard Buddy: không đọc được hoạt động; đã tắt")
+                self.keyboard_notice.setVisible(True)
         playing = self.companion is not None and self.companion.controller.active is not None
+        if self.companion and self.drag_offset is None and not self.keyboard.enabled:
+            self.companion.scheduler.advance(dt)
         if playing:
             self.companion.controller.advance(dt)
             if self.companion.controller.active is None:
-                self.behavior.set_state(State.IDLE)
+                busy = self.library_dialog is not None and self.library_dialog.busy
+                if self.settings.automatic and not self.keyboard.enabled and not busy and not self._closing:
+                    self.behavior.set_state(self.companion.scheduler.begin_break())
+                    if self.behavior.state == State.WALK:
+                        self.behavior.direction = self.companion.scheduler.rng.choice((-1, 1))
+                else:
+                    self.behavior.set_state(State.IDLE)
+                    self.companion.scheduler.defer()
                 self.player.timeline.state = None
+                self._sync_keyboard()
         else:
-            self.behavior.tick(dt)
-        if not playing and self.behavior.state == State.WALK and self.drag_offset is None:
+            if self.companion:
+                busy = self.library_dialog is not None and self.library_dialog.busy
+                if self.settings.automatic and not self.keyboard.enabled and self.drag_offset is None and not busy and not self._closing:
+                    name = self.companion.scheduler.choose(self.companion.controller.available)
+                    if name is not None:
+                        playing = self.play_companion_action(name, Priority.AUTOMATIC)
+                    else:
+                        state = self.companion.scheduler.choose_basic()
+                        if state is not None:
+                            self.behavior.set_state(state)
+                            if state == State.WALK:
+                                self.behavior.direction = self.companion.scheduler.rng.choice((-1, 1))
+            else:
+                self.behavior.tick(dt)
+        if not playing and not self.keyboard.enabled and self.behavior.state == State.WALK and self.drag_offset is None:
             self.walk_remainder += 45 * dt * self.behavior.direction
             step = int(self.walk_remainder)
             self.walk_remainder -= step
@@ -585,18 +722,41 @@ class PetWindow(QWidget):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
+            self._kiss_pending = False
+            self._press_global = event.globalPosition().toPoint()
+            self._drag_moved = False
             self.drag_offset = event.globalPosition().toPoint() - self.pos()
             self.set_state(State.DRAG)
 
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            previous_drag = self._last_release_drag
+            self.mousePressEvent(event)
+            self._kiss_pending = (not previous_drag and self.companion is not None
+                                  and "tiny_kiss" in self.companion.players)
+        else:
+            super().mouseDoubleClickEvent(event)
+
     def mouseMoveEvent(self, event):
         if self.drag_offset is not None:
+            if (self._press_global is not None and
+                    (event.globalPosition().toPoint() - self._press_global).manhattanLength()
+                    >= QApplication.startDragDistance()):
+                self._drag_moved = True
+                self._kiss_pending = False
             self.move(event.globalPosition().toPoint() - self.drag_offset)
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self.drag_offset is not None:
+            kiss = self._kiss_pending and not self._drag_moved
+            self._last_release_drag = self._drag_moved
+            self._kiss_pending = False
+            self._press_global = None
             self.drag_offset = None
             self.keep_on_screen()
             self.set_state(State.IDLE)
+            if kiss:
+                self.play_companion_action("tiny_kiss")
 
     def contextMenuEvent(self, event):
         self.menu.popup(event.globalPos())

@@ -8,12 +8,13 @@ from types import MappingProxyType
 @dataclass(frozen=True)
 class ActionSpec:
     loop: bool
-    seconds: float | None  # None means exactly one clip pass.
+    seconds: float | None  # None means clip duration multiplied by passes.
+    passes: int = 1
 
 
 ACTIONS = MappingProxyType({
     "wheel_run": ActionSpec(True, 6.0),
-    "drink_break": ActionSpec(False, None),
+    "drink_break": ActionSpec(True, None, 3),
     "nap_time": ActionSpec(True, 8.0),
     "pancake_pose": ActionSpec(True, 5.0),
     "tiny_kiss": ActionSpec(False, None),

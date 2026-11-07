@@ -3,12 +3,31 @@
 Ứng dụng dùng cá nhân trên Windows, offline sau khi có tài nguyên. Chỉ sử dụng filesystem local và JSON; không cần database, dịch vụ backend, tài khoản, thanh toán, cửa hàng hoặc website. Giữ các chức năng M1. M2 bổ sung archive/importer/thư viện và giao diện tối thiểu; công cụ AI/local chuẩn bị tài nguyên là tùy chọn ở các mốc sau, không tự gọi API trả phí.
 
 - `domain/behavior.py`: máy trạng thái, thời gian chờ và hướng đi; không import Qt.
-- `domain/hamster_actions.py`: danh mục sáu action và vòng đời manual theo delta hoạt động, ưu tiên/suspension/drag, không scheduler hoặc Qt. Trong H1.4, action active tạm nắm quyền, Behavior nền không tick/di chuyển cho đến khi về idle hoặc hủy.
+- `domain/hamster_actions.py`: danh mục sáu action và vòng đời theo delta hoạt động, ưu tiên/suspension/drag, độc lập Qt; Drink Break ba vòng theo thời lượng clip. Action active nắm quyền đến khi về idle hoặc hủy.
+- `domain/hamster_scheduler.py`: H3 chọn theo trọng số/cooldown và khoảng nghỉ 8–15 giây hoạt động, RNG kiểm soát được; Tiny Kiss chỉ manual. Khi companion đã nạp, Window không tick Behavior nền; dùng settings `automatic` hiện có. Manual/kéo và action active ngăn scheduler giành quyền. Đổi pet giải phóng scheduler cùng clip; không lưu cooldown.
+  Trong khoảng nghỉ, cùng scheduler chọn idle/walk/sleep theo nhịp 4–9 giây,
+  không lặp liền cùng trạng thái cơ bản. Window áp dụng trạng thái và chỉ
+  di chuyển khi walk; Behavior nền không tự quyết định song song.
 - `packages/companion.py`: đọc companion local khai báo species rõ và tham chiếu thư mục base/clip v1, kiểm tra tổng budget/canvas/anchor/loop. Không thay schema/importer v1 hoặc tự phát hiện từ ID; xem docs/hamster-action-contract.md.
 - `desktop/companion.py`: worker chuẩn bị QImage từ các manifest đã kiểm tra budget chung; GUI tạo sẵn AnimationPlayer cho từng clip. Window chọn nguồn render theo action, preload một lần, không đọc đĩa mỗi frame. Menu chỉ có capability đã nạp; đổi pet v1/thoát giải phóng clip. CLI `--companion-dir` là override phiên riêng, không lưu path/capability vào settings; `--pet-dir` vẫn giữ nguyên nghĩa và loại trừ cờ companion.
 - `domain/runtime.py`: SessionClock tích lũy elapsed đang chạy, cờ pause/hidden/suspended chỉ trong phiên; bỏ gap >2 s, cap dt0,1 s, không bù thời gian khi tiếp tục.
 - `domain/screens.py`: chọn/clamp/fit work area có giao lớn nhất hoặc gần nhất, hỗ trợ tọa độ âm/gap; chỉ dùng logical coordinates, không import Qt.
 - `domain/system_events.py`: ánh xạ mã power/session Windows sang sleep/wake/lock/unlock, không gọi API nền tảng.
+- `domain/keyboard_buddy.py`: H4 nhận delta/count chuẩn hóa, idle/type,
+  typing_started/active/stopped; nghỉ 0,2 s về idle, tốc độ tối đa 1,5x,
+  timeline không reset theo từng sự kiện. Không Qt hoặc định danh phím.
+- `input/keyboard_activity.py`: đăng ký Raw Input INPUTSINK vào HWND pet
+  khi opt-in. Native callback đọc header rồi keyboard packet giới hạn để
+  lọc nhả phím/modifier bằng Flags/VKey; xóa buffer ngay, không giải mã ký
+  tự hoặc lưu/log keycode. Mailbox thread-safe chỉ có timestamp/count tối
+  đa 4096. GUI drain theo tick 33 ms và bỏ mẫu cũ quá 0,2 s. Không worker/hook mới; callback không
+  gọi widget. NativeEvent trả về Qt để xử lý mặc định/cleanup WM_INPUT.
+- Companion có optional `keyboard` mapping hai clip loop, dùng chung
+  validator/budget/preload. Keyboard players tách khỏi menu action hamster.
+  Mode mặc định tắt theo phiên; setting automatic không bị sửa. Khi mode
+  nắm quyền, scheduler và walk không tick; manual/drag/pause/ẩn/lock có
+  ưu tiên, ngừng listener và reset sự kiện/timeline trước khi tiếp tục.
+  Đổi HWND đăng ký lại, đổi pet/thoát hủy đăng ký và giải phóng keyboard clip.
 - `desktop/window.py`: timer mục tiêu 33 ms (tần số thực phụ thuộc Qt/OS), chỉ render khi hình đổi; tọa độ cửa sổ, kéo, menu, khay và mask nhận chuột.
 - `packages/manifest.py`: đọc manifest v1 từ thư mục local, kiểm tra kiểu, đường dẫn, header PNG và giới hạn; không import Qt.
 - `packages/archive.py`: kiểm tra ZIP/tên Windows, đọc chunk có giới hạn vào stage riêng, xác minh đường dẫn trước khi xóa; không import Qt.

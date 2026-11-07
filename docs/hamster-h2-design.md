@@ -36,6 +36,11 @@ Window vẫn có thể hiển thị 120/180/240 theo fit của player hiện có
 
 ## Frame plan dự kiến
 
+Cập nhật 2026-11-07: bảng dưới là kế hoạch lịch sử H2.1. Bộ local được cung
+cấp hiện có 8 frame/8 FPS mỗi action; Drink Break đổi thành `loop: true`,
+3 vòng/3 giây theo hợp đồng cập nhật. Tiny Kiss vẫn một lượt/1 giây.
+Không tái tạo ảnh hay sửa preview lịch sử cho thay đổi nhịp phát này.
+
 | Clip | Frame | FPS | Loop | Thời lượng điều khiển |
 | --- | ---: | ---: | --- | --- |
 | Base idle | 16 | 8 | true | Theo behavior nền |

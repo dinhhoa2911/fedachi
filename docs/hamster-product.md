@@ -3,8 +3,9 @@
 Nhánh `hamster-companion` xuất phát từ nền M4 0.4.1, commit `9deebab`.
 Giữ ứng dụng desktop offline làm nền, bổ sung hành vi riêng cho Itachi.
 Không viết lại cửa sổ, thư viện, settings, bộ phát hoặc xử lý alpha/mask.
-Chưa có ảnh tham chiếu mới đính kèm trong yêu cầu này; tài nguyên Itachi và
-chibi hiện có được giữ nguyên, chưa xem là bộ sáu hoạt ảnh đã nghiệm thu.
+Tài nguyên Itachi/chibi nguồn được giữ nguyên. Chủ dự án đã duyệt bộ sáu
+hoạt ảnh local ở H2.5 ngày 2026-11-07 để tiếp tục H3; quyền phân phối ảnh
+không được suy từ duyệt cá nhân này.
 
 ## Trải nghiệm
 
@@ -24,12 +25,22 @@ riêng. Chỉ hiện hành động được gói hỗ trợ; gói khác vẫn d�
 Thiếu hoạt ảnh cơ bản giữ fallback nền; thiếu action hamster thì từ chối rõ,
 không báo đã phát action bằng idle hoặc thay dữ liệu gói.
 
+H3 đã bổ sung lịch tự động cho companion: dùng tùy chọn “Tự đổi hành động
+hamster” trong Cài đặt, cùng giá trị `automatic` cũ. Năm hành động ngoài
+Tiny Kiss được chọn theo khả năng/trọng số/cooldown. Giữa các lượt có khoảng
+nghỉ 8–15 giây, chọn đứng/đi/ngủ thay vì chỉ đứng. Động tác cơ bản giữ 4–9
+giây rồi có thể đổi; chưa có action đủ cooldown thì tiếp tục hành vi cơ bản;
+không chạy scheduler nền song song. Drink Break có thể
+chọn lại sau mỗi lượt ba vòng; cooldown chỉ giới hạn tự động. Tiny Kiss
+menu hoặc nhấp đúp trái rồi thả khi không kéo. [Chính sách chi tiết](hamster-action-contract.md).
+
 ## Keyboard Buddy
 
 Đây là phản ứng khi gõ ở ứng dụng khác, chưa phải giao diện bàn phím ảo.
 Mặc định tắt. Bật thì dừng đi lang thang, giữ vị trí người dùng đặt; bắt đầu
 gõ thì phát động tác chân trước, gõ tiếp thì giữ timeline và điều chỉnh nhịp
-trong giới hạn. Dừng một khoảng thì về idle. Tắt thì trả quyền cho chế độ tự
+trong giới hạn. Dừng khoảng 0,2 giây thì về idle; giữ riêng Ctrl/Shift/Alt/
+Win không tạo nhịp gõ. Tắt thì trả quyền cho chế độ tự
 động trước đó, kể cả khi chế độ tự động trước đó đang tắt.
 
 Nguồn Windows chỉ phát sự kiện hoạt động/thời điểm rồi chuẩn hóa thành
@@ -58,7 +69,10 @@ hoặc ZIP importer. Species phải khai báo hamster, không suy từ tên/ID.
 [Hợp đồng](hamster-action-contract.md) là nguồn chi tiết; H1.4 đã tích hợp
 companion local qua `--companion-dir` sau xác nhận FIX-01. Window chỉ hiện
 menu action đã nạp; Wheel Run fixture phát tại chỗ rồi về idle. Nạp là
-override theo phiên, chưa có ZIP/import/backup companion hoặc bộ hình H2.
+override theo phiên, chưa có ZIP/import/backup companion. Bộ hình H2 local
+đã được duyệt cho nhu cầu cá nhân; H3.3 đã được tạm duyệt để triển khai H4.
+H4 có mode Keyboard Buddy cùng fixture kỹ thuật và optional mapping clip,
+chưa có ảnh Itachi Keyboard Buddy được duyệt hoặc kiểm tra gõ thật hoàn tất.
 
 Không bật startup, gọi API trả phí, xây backend, tài khoản hoặc website.
 Không thay settings/thư viện thật khi kiểm thử. Nền M4 và bản vá hiển thị

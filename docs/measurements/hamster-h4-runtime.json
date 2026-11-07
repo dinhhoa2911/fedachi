@@ -1,0 +1,102 @@
+{
+  "qpa": "windows",
+  "typing_source": "synthetic normalized count, no keys generated",
+  "conditions": {
+    "disabled": {
+      "seconds": 5.008,
+      "cpu_one_core_percent": 2.184,
+      "paints": 60,
+      "ticks": 106,
+      "memory": [
+        {
+          "working_set_mib": 74.262,
+          "private_mib": 40.457
+        },
+        {
+          "working_set_mib": 74.395,
+          "private_mib": 40.574
+        },
+        {
+          "working_set_mib": 74.395,
+          "private_mib": 40.574
+        },
+        {
+          "working_set_mib": 74.395,
+          "private_mib": 40.574
+        },
+        {
+          "working_set_mib": 74.395,
+          "private_mib": 40.574
+        },
+        {
+          "working_set_mib": 74.395,
+          "private_mib": 40.574
+        }
+      ]
+    },
+    "enabled_quiet": {
+      "seconds": 5.012,
+      "cpu_one_core_percent": 1.247,
+      "paints": 40,
+      "ticks": 105,
+      "memory": [
+        {
+          "working_set_mib": 74.402,
+          "private_mib": 40.574
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        }
+      ]
+    },
+    "normalized_typing": {
+      "seconds": 4.998,
+      "cpu_one_core_percent": 1.563,
+      "paints": 42,
+      "ticks": 105,
+      "memory": [
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        },
+        {
+          "working_set_mib": 74.418,
+          "private_mib": 40.789
+        }
+      ]
+    }
+  }
+}

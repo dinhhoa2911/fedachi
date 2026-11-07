@@ -10,11 +10,11 @@
 ## Phạm vi hiện tại
 
 - Đang ở nhánh hamster-companion theo thông tin chủ dự án cung cấp; xác minh Git trước khi sửa.
-- Mốc được triển khai: H2 — bộ hoạt ảnh Itachi, hiện chỉ H2.1.
+- Mốc được triển khai: H4 — Keyboard Buddy, sau chủ dự án tạm duyệt H3.3 ngày 2026-11-07.
 - Chủ dự án đã xác nhận lỗi thủng hình được sửa; FIX-01 hoàn tất cho quan sát này.
 - H1.1–H1.4 DONE; chủ dự án đã dùng thử và chấp nhận chuyển H2.
 - Xác nhận FIX-01 không đồng nghĩa các ca Windows khác đều PASS; giữ riêng các kiểm tra chưa thực hiện.
-- Chuẩn bị preview H2.1 để chủ dự án duyệt ngoại hình/đạo cụ, rồi dừng. Chưa thực hiện H2.2–H2.5, H3 hoặc Keyboard Buddy.
+- Chủ dự án tạm duyệt H3.3 và yêu cầu tiếp tục H4. Dừng cuối H4; H5 chờ nghiệm thu H4.4. Giữ riêng lỗi native hit-test nền và giới hạn đo dài hạn chưa giải quyết.
 - M5–M6 của roadmap chính tạm dừng; M4.1/M4.4 giữ nguyên các kiểm tra còn chờ; M4.2 SKIPPED.
 - Không thay đổi settings/thư viện thật trong kiểm thử; không bật startup.
 
@@ -47,7 +47,7 @@
 - Bánh xe/bình/đệm/trang phục nằm trong frame. Canvas và anchor tính cả đạo cụ, không crop tự động theo từng frame.
 - Tự động chọn chỉ từ hành động có tài nguyên. Không đủ tài nguyên thì ẩn/vô hiệu hóa lựa chọn, không báo phát thành công bằng idle.
 - tiny_kiss ưu tiên menu hoặc nhấp đúp lên nhân vật; giữ nguyên nhấp đúp khay để hiện cửa sổ.
-- Keyboard Buddy mặc định tắt, hamster đứng tại vị trí chọn; gõ thì phản ứng, nghỉ khoảng 2 giây thì idle.
+- Keyboard Buddy mặc định tắt, hamster đứng tại vị trí chọn; gõ thì phản ứng, nghỉ khoảng 0,2 giây thì idle; giữ riêng Ctrl/Shift/Alt/Win không tính là gõ (phản hồi H4 mới).
 - Keyboard Buddy chỉ nhận thời điểm/tần suất, không lưu ký tự, tên app, nội dung clipboard hoặc ảnh màn hình.
 - Ưu tiên điều khiển: thoát/đổi pet và pause/ẩn/khóa → kéo thủ công → hành động thủ công → Keyboard Buddy → lịch tự động.
 - Khi tắt Keyboard Buddy, phục hồi lựa chọn tự động trước đó; khi đổi pet không hỗ trợ, tắt listener và chế độ.
@@ -109,9 +109,17 @@
 
 ## H2 — Bộ hoạt ảnh Itachi
 
+**Bằng chứng cập nhật chung 2026-11-07 (H2.1–H2.5):** bộ local được cung cấp
+trong `samples/itachi-h2-companion/itachi-companion`, bản xuất Drink ba vòng
+tại `build/itachi-h2-drink-3-loops`; sáu clip 8 frame/8 FPS kết thúc đúng,
+67 PNG nguồn giữ nguyên. Chủ dự án đã duyệt H2.5 cho nhu cầu cá nhân và
+yêu cầu H3; xem `docs/hamster-h2-validation.md`. Các dòng “chưa có/chờ duyệt”
+trong bằng chứng cũ dưới đây là lịch sử, không phải trạng thái hiện tại.
+Không suy duyệt này thành quyền phân phối ảnh hoặc PASS lỗi native hit-test nền.
+
 ### H2.1 — Chốt ngoại hình và thông số bộ ảnh
 
-- **Trạng thái:** BLOCKED — đã chuẩn bị preview, chờ chủ dự án duyệt ngoại hình/đạo cụ.
+- **Trạng thái:** DONE — bộ H2 hiện có được chủ dự án chấp nhận qua duyệt H2.5 ngày 2026-11-07 cho sử dụng cá nhân; không cấp quyền phân phối.
 - **Phụ thuộc:** H1.4.
 - **Công việc:** dùng ảnh Itachi được chủ dự án cung cấp; chốt màu lông kem/vàng, bụng trắng, mắt đỏ nâu; canvas, anchor, FPS và giới hạn đã chốt H1; không mặc định dùng AI trả phí.
 - **Nghiệm thu:** tài liệu/preview thiết kế và quyền nguồn rõ; ảnh thật chỉ dùng theo yêu cầu, không tự đóng vào gói phân phối.
@@ -119,7 +127,7 @@
 
 ### H2.2 — Wheel Run và Drink Break
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE — bộ local đã kiểm tra kỹ thuật và được chấp nhận qua H2.5 ngày 2026-11-07; Drink Break ba vòng, được chọn lại sau lượt.
 - **Phụ thuộc:** H2.1.
 - **Công việc:** chuẩn bị hai chuỗi frame gồm đạo cụ; chạy bánh xe không làm cửa sổ di chuyển; uống nước có nhịp bắt đầu/lặp/kết thúc phù hợp.
 - **Nghiệm thu:** không cắt đạo cụ, không rung anchor, chuyển về idle đúng; nguồn và chất lượng được ghi rõ.
@@ -127,7 +135,7 @@
 
 ### H2.3 — Nap Time và Pancake Pose
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE — bộ local được chấp nhận qua duyệt H2.5 ngày 2026-11-07; xem bằng chứng chung H2.
 - **Phụ thuộc:** H2.1.
 - **Công việc:** cuộn ngủ trên đệm và nằm bẹp; phân biệt sleep nền với nap_time; xử lý đổi silhouette và vùng nhận chuột.
 - **Nghiệm thu:** nhịp thở/vòng lặp chấp nhận được, không có lỗ alpha ngoài ý muốn; canvas không nhảy.
@@ -135,7 +143,7 @@
 
 ### H2.4 — Tiny Kiss và Desk Supervisor
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE — bộ local được chấp nhận qua duyệt H2.5 ngày 2026-11-07; Tiny Kiss một lượt, xem bằng chứng chung H2.
 - **Phụ thuộc:** H2.1.
 - **Công việc:** động tác hôn hữu hạn, đứng quan sát; trang phục nằm trong frame; không tạo truy cập camera hoặc theo dõi công việc người dùng.
 - **Nghiệm thu:** phát đúng một lượt/đúng thời lượng, không lặp hôn vô hạn và không giành focus.
@@ -143,7 +151,7 @@
 
 ### H2.5 — Đóng gói và xem trước toàn bộ
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE — chủ dự án duyệt H2.5 ngày 2026-11-07, cho phép tiếp tục H3.
 - **Phụ thuộc:** H2.2, H2.3, H2.4.
 - **Công việc:** validator/import vào profile tạm, preview nền sáng/tối/caro, đổi trạng thái/hướng/kích thước; cập nhật docs/hamster-h2-validation.md.
 - **Nghiệm thu:** sáu hành động có tài nguyên thật, chủ dự án duyệt chất lượng; tài nguyên tạm chưa đủ để tự đánh dấu hình ảnh cuối DONE.
@@ -151,43 +159,68 @@
 
 ## H3 — Lịch hành vi tự động
 
+**Cập nhật 2026-11-07:** đã sửa Drink Break ba vòng theo frame/FPS, Tiny Kiss
+giữ một lượt; bản thử tách tại `build/itachi-h2-drink-3-loops`, không sửa ảnh/gói
+nguồn ngoài Git. Sáu clip H2 kiểm tra lập trình native đều kết thúc đúng về idle.
+Chi tiết/lệnh chạy và giới hạn trong `docs/hamster-h2-validation.md`.
+Ghi chú trên là lịch sử trước duyệt. Chủ dự án đã duyệt H2.5 trong yêu cầu
+tiếp theo cùng ngày, chấp nhận bộ H2 hiện có cho sử dụng cá nhân và cho phép
+H3; không coi đó là xác nhận riêng lỗi native hit-test nền hoặc quyền phân phối.
+
 ### H3.1 — Scheduler có cooldown
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **Phụ thuộc:** H2.5.
 - **Công việc:** trọng số, cooldown, thời lượng; không chọn hành động thiếu; không lặp liên tục cùng hành động; dùng thời gian phiên loại trừ pause/ẩn/lock.
 - **Nghiệm thu:** test bằng clock/RNG giả xác minh chuỗi và cooldown, không phải chờ thời gian thật dài.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** `domain/hamster_scheduler.py`, `tests/test_hamster_scheduler.py`: trọng số, cooldown, khoảng nghỉ 8–15 s, chọn đúng capability, không chọn liên tiếp cùng action khi có nhiều action; Drink Break được chọn lại sau cooldown. Domain 12 PASS cả Python `-S`; chính sách trong hợp đồng, chi tiết `docs/hamster-h3-validation.md`.
 
 ### H3.2 — Quyền ưu tiên và điều khiển
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE — khoảng nghỉ dùng đứng/đi/ngủ theo phản hồi mới; menu vẫn đổi ngay.
 - **Phụ thuộc:** H3.1.
 - **Công việc:** bật/tắt tự động hamster; hành động menu giữ đến khi kết thúc hoặc hết thời lượng đã chốt; kéo/đổi pet ngắt an toàn; nhấp đúp Tiny Kiss không phá kéo hoặc menu.
 - **Nghiệm thu:** thứ tự ưu tiên đúng, không bị scheduler giành lại ngay; settings mới tương thích settings cũ.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** `desktop/companion.py`, `desktop/window.py`: một scheduler khi companion hoạt động, dùng setting `automatic` cũ; giữ manual đến hết, kéo/thả trì hoãn lịch, tắt tự động chỉ hủy clip automatic. Nhấp đúp trái rồi thả phát Kiss nếu không kéo/thiếu clip/pause. Qt companion 14 PASS native, gồm pause/ẩn/lock, không tick Behavior nền, menu/kéo/đổi pet; xem tài liệu H3.
 
 ### H3.3 — Nghiệm thu hành vi
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE — chủ dự án tạm duyệt ngày 2026-11-07, cho phép tiếp tục; không coi là PASS riêng các giới hạn Windows/hiệu năng còn chờ.
 - **Phụ thuộc:** H3.2.
 - **Công việc:** dùng thử luân phiên hành động, pause/ẩn/resume, đổi pet; cập nhật docs/hamster-h3-validation.md.
 - **Nghiệm thu:** chủ dự án chấp nhận nhịp chuyển; CPU/RAM không tăng bất thường so với cùng bộ ảnh ở chế độ thủ công.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** suite native 133 test: 131 PASS, 1 FAIL OS hit-test nền (6/1296, đã thấy ở H2), 1 SKIP symlink. Smoke nền/companion, compileall PASS. Cùng bộ H2, 20 s/mode: CPU một lõi manual 5,078%, automatic 2,579%; private cuối cùng 52,195 MiB cả hai. Không coi đo ngắn là nghiệm thu dài hạn. Checklist và số liệu trong `docs/hamster-h3-validation.md`; dừng trước H4.
 
 ## H4 — Keyboard Buddy
 
+**Cập nhật H3 chuyển trực tiếp (2026-11-07):** menu chuyển thẳng action A → B;
+khi clip hoàn thành và tự động bật, chọn action kế tiếp đủ cooldown trong
+cùng tick, không công bố frame Idle xen giữa. Nếu không có action đủ điều
+kiện thì về Idle chờ; không bỏ cooldown hoặc kéo dài Drink/Tiny Kiss vô hạn.
+Kiểm tra mới: domain 13 PASS, Qt native companion 15 PASS (75 lượt vẽ đầu
+đầy đủ/144 hit-test đúng), smoke companion/compileall/diff-check PASS.
+H3.3 vẫn chờ duyệt nhịp thực tế; số suite/CPU/RAM trước đó là bằng chứng lịch sử.
+
+**Cập nhật H3 khoảng nghỉ cơ bản (2026-11-07, thay chính sách chuyển thẳng
+tự động phía trên):** khôi phục nghỉ 8–15 s sau mỗi clip. Cùng scheduler
+chọn ngẫu nhiên idle/walk/sleep trong khoảng chờ, đổi trạng thái cơ bản
+mỗi 4–9 s và không lặp liền. Chưa có action đủ cooldown thì tiếp tục các
+trạng thái cơ bản. Giữ thao tác menu đổi ngay và quyền manual/kéo/pause.
+Domain 14 PASS (`-S`), Qt companion native 15 PASS, smoke companion,
+compileall/diff-check PASS; bằng chứng chi tiết trong tài liệu H3.
+H3.3 vẫn chờ dùng thử nhịp mới; không mở H4.
+
 ### H4.1 — Domain phản ứng theo nhịp gõ
 
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **Phụ thuộc:** H1.4; không cần chờ H2/H3 để phát triển logic độc lập.
-- **Công việc:** nhận sự kiện typing_started/active/stopped, gom nhịp và giới hạn tốc độ; dừng gõ khoảng 2 giây về idle; không đọc ký tự; xác định thời gian bằng clock có thể test.
+- **Công việc:** nhận sự kiện typing_started/active/stopped, gom nhịp và giới hạn tốc độ; dừng gõ khoảng 0,2 giây về idle theo phản hồi mới; không đọc ký tự; xác định thời gian bằng clock có thể test.
 - **Nghiệm thu:** gõ nhanh/giữ phím không reset frame liên tục; idle/pause/resume và tắt chế độ có test độc lập Qt.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** `domain/keyboard_buddy.py`, `tests/test_keyboard_buddy.py`: delta/count giới hạn, typing_started/active/stopped, nghỉ 2 s về idle, không reset timeline theo từng event, tốc độ 1–1,5x; 5 test domain/mailbox/header PASS cả `-S`. Chi tiết `docs/hamster-h4-validation.md`.
 
 ### H4.2 — Nguồn hoạt động bàn phím Windows
 
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED — đã sửa gõ dư/giữ Ctrl và qua hồi quy; chờ chủ dự án thử lại bản sửa với phím thật.
 - **Phụ thuộc:** H4.1.
 - **Công việc:**
   - Tra API chính thức và chọn cơ chế quan sát không chặn phím, không tự nâng quyền.
@@ -197,23 +230,33 @@
   - Callback tối thiểu, chuyển dữ liệu qua cơ chế thread-safe; không thao tác widget từ callback.
 
 - **Nghiệm thu:** thao tác gõ/phím tắt không bị thay đổi; lỗi listener không làm sập app; tài liệu hóa giới hạn ứng dụng nâng quyền/secure desktop, không hứa quan sát mọi nơi.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** `input/keyboard_activity.py`: Raw Input INPUTSINK vào HWND có sẵn, chỉ RID_HEADER, mailbox timestamp/count tối đa 4096; không đọc keycode/RAWKEYBOARD. Native bật/tắt đăng ký 5 lần PASS; lỗi listener hiển thị trong menu, domain/mock-header PASS. Chưa thử nhập liệu thật/IME/shortcut; giới hạn và nguồn Microsoft trong tài liệu H4.
+
+- **Cập nhật theo phản hồi dùng thử (2026-11-07):** bằng chứng header-only/
+  timeout 2 s ở trên là lịch sử. Chủ dự án đã gõ thử fixture, báo còn gõ
+  dư và giữ Ctrl vẫn phản ứng. Đã đổi timeout/stale gate thành 0,2 s; lọc
+  Flags/VKey tạm trong listener để bỏ key-up và Ctrl/Shift/Alt/Win, không
+  giải mã ký tự, không lưu/log mã phím; xóa buffer packet ngay. Domain chỉ
+  nhận timestamp/count. 6 test domain/mailbox/filter PASS cả `-S`; suite
+  147 test: 145 PASS, 1 FAIL hit-test nền cũ, 1 SKIP symlink. Smoke fixture,
+  compileall/diff-check PASS. Giữ H4.2/H4.4 BLOCKED chờ thử lại phím thật,
+  không coi báo lỗi ban đầu là nghiệm thu bản sửa hoặc IME/shortcut PASS.
 
 ### H4.3 — Tài nguyên và UI Keyboard Buddy
 
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED — UI/loader/fixture đã có; chờ clip Itachi Keyboard Buddy được duyệt và kiểm tra listener thật của H4.2.
 - **Phụ thuộc:** H4.2.
 - **Công việc:** tạo frame keyboard_idle/keyboard_type theo hợp đồng H1; menu bật/tắt mặc định tắt; giữ vị trí; tắt tự đi khi đang dùng; khi tắt phục hồi tự động cũ; đổi pet không hỗ trợ thì tắt chế độ/listener.
 - **Nghiệm thu:** gõ trong editor/trình duyệt có phản ứng, dừng về idle, pause/ẩn/lock không nhận sự kiện; thiếu tài nguyên hiển thị lý do thay vì giả vờ hoạt động.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** optional mapping `keyboard` theo hợp đồng local, validator/preload chung budget, UI mặc định tắt/giữ vị trí/tự động cũ; fake-source test pause/ẩn/lock/manual/kéo/đổi pet/lỗi listener PASS. `tools/build_keyboard_fixture.py` xuất riêng fixture CC0 180px để thử, không thay ảnh Itachi; chưa phải tài nguyên cuối. Qt companion native 19 PASS.
 
 ### H4.4 — Kiểm tra tiếng Việt và tài nguyên
 
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED — đã chuẩn bị smoke/suite/probe và checklist; chờ gõ tiếng Việt, shortcut, giữ phím, chuyển app thực trên Windows và duyệt tài nguyên.
 - **Phụ thuộc:** H4.3.
 - **Công việc:** thử bộ gõ tiếng Việt đang dùng, Ctrl/C/V/Z, giữ phím, gõ nhanh, chuyển app; kiểm tra focus/listener sau bật tắt nhiều lần; đo CPU khi không gõ và gõ; ghi docs/hamster-h4-validation.md.
 - **Nghiệm thu:** không mất/nhân đôi phím, không giành focus, không có log nội dung gõ; kết quả Windows thực và giới hạn rõ.
-- **Bằng chứng:** chưa có.
+- **Bằng chứng:** suite 146 test: 144 PASS, 1 FAIL native hit-test nền cũ (6/1296), 1 SKIP symlink; Qt companion sau chỉnh thông báo 19 PASS; domain/header/mailbox 5 PASS cả `-S`; smoke fixture/compileall PASS. Probe 5 s/mode với count giả: CPU một lõi tắt 2,184%, bật yên 1,247%, typing giả 1,563%; private cuối 40,789 MiB. Không thay gõ thật bằng count giả. Checklist, nguồn API, số liệu trong `docs/hamster-h4-validation.md`; chờ người dùng thử IME/shortcut/focus và duyệt tài nguyên. H5 chưa bắt đầu.
 
 ## H5 — Tích hợp và portable hamster
 
